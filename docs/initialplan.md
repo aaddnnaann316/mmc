@@ -1,90 +1,224 @@
-# MMC App — Initial Architecture & Delivery Plan
+# MMC App — Architecture & Delivery Plan
 
-**Status:** Draft, for decision
-**Date:** 2026-11-29
+**Status:** Revision 2 — scoped to Phase 0 (PoC)
+**Last updated:** 2026-12-02
 **Repo:** `github.com/aaddnnaann316/mmc`
-**Working branch:** `v1`
-**Target scale:** 1,000+ users, Android + iOS
+**Branch:** `v1`
+**Market:** United States only
+**Effort model:** solo developer
+**Target scale:** 1,000+ users, ≤50 community centres at launch
+
+> Revision history is tracked in `docs/context-log.md`. This document states the
+> current position; the log records how and why we got here.
 
 ---
 
-## 1. Executive summary
+## 1. Immutable constraints
 
-The app is best understood as **five products sharing one icon**:
+These are non-negotiable. They are enforced in schema, storage policy and CI —
+not by good intentions.
 
-1. Identity (email/mobile OTP, magic links, community-center affiliation)
-2. Chat (WhatsApp-like)
-3. Scheduling + paid voice calls (in-app VoIP and/or PSTN)
-4. Match profiling, gated by verified community-center membership
-5. Events, workshops, calendar, compass directions, vendor directory
-
-At 1,000 users, **traffic is not the risk — feature surface is.** A single Postgres instance handles this load comfortably. The plan therefore optimises for:
-
-- **Few moving parts** — one database, one auth system, one repo.
-- **Buy what takes months to build** (chat transport, WebRTC, payments) — **own what is your differentiator** (the domain model, the matching rules, the UX).
-- **Demo before backend** — Phase 0 ships a convincing UI with mock data so a demo can happen in weeks.
-
-Guiding principle for sequencing: **build two modules to 100%, not five to 60%.**
-
----
-
-## 2. Recommended stack
-
-| Layer | Choice | Why this, not the alternative |
+| # | Constraint | Enforcement |
 |---|---|---|
-| Mobile app | **React Native + Expo (TypeScript)**, EAS Build / Submit / Update | iOS builds require macOS; EAS builds in the cloud, removing that blocker entirely on a Windows workstation. OTA updates allow JS fixes without store review. Flutter is comparable for UX but still needs macOS/CI-Mac for iOS and shares no types with the backend |
-| Styling / UI | **NativeWind + design tokens + `@rn-primitives`** | Tailwind vocabulary shared between mobile and the web admin; tokens make dark mode and re-theming nearly free. Tamagui rejected: powerful but a second framework to learn |
-| Database | **Postgres via Supabase** | Scheduling, payments and bookings are fundamentally relational — non-overlapping time ranges, FK integrity, exclusion constraints, transactions. Firebase/NoSQL makes double-booking and refund ledgers genuinely hard |
-| Auth | **Supabase Auth (GoTrue)** | Email OTP, magic link and phone OTP out of the box; JWT refresh handled; **Row Level Security** provides per-community-center isolation at the database level |
-| Business logic | **Supabase Edge Functions** (Deno/TypeScript) | Payment webhooks, call-token minting, OTP throttling, SMS dispatch. Secrets must never reach the device. Grow into a dedicated Node service only if outgrown |
-| Admin / ops web | **Next.js on Vercel** | Community-center verification, vendor approval and refunds cannot be run from a phone app. Not optional |
-| Chat | **Supabase Realtime now → managed SDK (e.g. Stream Chat) later** | See §6 |
-| Voice | **LiveKit** (WebRTC), optional **Twilio** for PSTN | Open source and self-hostable = exit ramp from per-minute pricing. Twilio for real phone numbers with masked proxy numbers |
-| Payments | **Razorpay (India) or Stripe (global)** behind a provider interface, with **RevenueCat** fallback | See §8 — primarily a compliance decision, not an API choice |
-| Push | **Expo Notifications** | One API to APNs + FCM, no native code |
-| Observability | **Sentry + PostHog** | Crash reporting and product analytics; both have free tiers |
-| CI/CD | **GitHub Actions + EAS + `supabase db push`** | GitHub and SSH are already configured |
-| Repo layout | **pnpm monorepo + Turborepo** | Shared generated DB types across mobile, admin and edge functions. Retrofitting a monorepo later is painful; adopting it early is cheap |
+| **C1** | **No document storage.** No immigration papers, passports, visas, IDs or personal documents in any bucket or table | Storage allows exactly one path: `avatars/{user_id}/*`. No `documents` table. No upload UI outside avatars. Bucket policy denies by default |
+| **C2** | **No money between users. Ever.** | No schema path from `payments` to a `user` as recipient. Provider payouts target connected **centre** accounts only. Any PR introducing a user-to-user transfer primitive is rejected on sight |
+| **C3** | **Two-step vetting.** Email verification = limited access. Centre vouch = primary access. Matrimony features require a vouch | RLS policy on matrimony tables: `exists (select 1 from memberships where user_id = auth.uid() and status = 'vouched')`. Unvouched users receive 0 rows, never a hidden button |
+| **C4** | **Identity verification is vendor-held.** We receive a pass/fail flag and a reference ID; the documents never enter our systems | Stripe Identity / Persona. Store `kyc_status`, `kyc_reference`, `kyc_verified_at` only |
+| **C5** | **No facial recognition, no voiceprints, no biometric templates** | BIPA exposure. Liveness checks are vendor-side only |
+| **C6** | **Never claim end-to-end encryption** for calls or messages | WebRTC is encrypted in transit; an SFU can see media. Marketing copy says "encrypted in transit" |
 
-**Explicitly rejected:** Firebase (NoSQL fights the domain), custom auth, custom chat/calling, microservices, Kubernetes, Nx.
+**Reasoning for C1–C6 is in `docs/context-log.md`.** The short version: the dominant
+failure mode for a matrimonial platform is fraud — romance scams and
+marriage-for-immigration — and the dominant secondary risk is becoming a custodian of
+data that is catastrophic if leaked. Both are designed out rather than mitigated.
 
 ---
 
-## 3. Authentication
+## 2. Executive summary
 
-Two distinct concerns, frequently conflated:
+The product is five capabilities behind one icon:
 
-### 3.1 Proving who the human is — Supabase Auth
+1. Identity — email verification plus community-centre vetting
+2. Connection — structured expressions of interest, centre-notified
+3. Commerce — paid consultations and introductions
+4. Directory — curated recommendations, events, vendors
+5. Calling — in-app VoIP consultations
 
-- **Email:** support both magic link and 6-digit OTP. Magic link is better UX; OTP wins when email is opened on another device. This is a config flag, not extra work.
-- **Phone:** OTP via SMS.
-  - **India gotcha:** transactional SMS requires **DLT template registration** (2–4 weeks lead time).
-  - Supabase's built-in SMS providers are Twilio / Vonage / MessageBird / Textlocal. **MSG91 is not natively supported** — plan a thin Edge Function calling MSG91 directly, via Supabase's custom SMS hook.
-  - **Start DLT registration immediately.** It is a lead-time item, not a coding item.
-- **Never store OTPs in application tables.** Rate-limit per phone / email / IP at the edge — brute-forcing a 6-digit code is the most common auth failure in this app category.
+**Scale is not the risk. Feature surface is.** At 1,000 users a single Postgres
+instance is comfortable; the danger is building five modules to 60%.
 
-### 3.2 Proving community-center affiliation — a data model, not a login
+**Strategy: ship one wedge, then earn each module.**
 
-This is **not** a second authentication system. It is membership data:
+- Phase 0 is a **UI demo with no backend**: screens and navigation only.
+- The wedge is **identity + centre onboarding + events/directory**.
+- Commerce, calling and messaging follow only once the wedge is proved.
 
-```
-community_centers (id, name, city, status)
-memberships       (user_id, center_id, status, verified_by, verified_at, expires_at)
-user_roles        (user_id, role)   -- member | center_admin | vendor | ops
-```
-
-- `center_admin` users are scoped by RLS: *"a center_admin may only read memberships where center_id = their own center."*
-- Flow: user selects centre → OTP proves ownership of email/phone → `center_admin` approves → `memberships.status = 'verified'`.
-- Match profiling is then gated by **policy**, not app logic: profiles are visible only where an active membership exists in a shared centre. Enforced in RLS so a compromised client cannot leak the pool.
-- Keep roles in a **table**, not only in JWT claims — auditability of who granted what, and claim-based roles require a token refresh to revoke.
+At ≤50 centres, onboarding is a **concierge operation**, not a scale problem. Every
+centre can be hand-held. That is an advantage.
 
 ---
 
-## 4. Scheduling engine
+## 3. Stack
 
-This is where naive implementations fail. The real requirements: recurring availability, buffers, timezones, cancellations, refunds, no-shows, reminders, and concurrency-safe booking under payment.
+| Layer | Choice | Rationale |
+|---|---|---|
+| Mobile | **React Native + Expo (TypeScript)**, EAS Build/Submit/Update | iOS builds require macOS; EAS builds in the cloud, removing the blocker on a Windows workstation. OTA allows JS fixes without store review |
+| Styling | **NativeWind + design tokens + `@rn-primitives`** | One Tailwind vocabulary across mobile and admin; tokens make dark mode and re-theming nearly free |
+| Database | **Postgres via Supabase** | Bookings, memberships and payments are relational. Exclusion constraints make double-booking impossible; RLS enforces tenant isolation |
+| Auth | **Supabase Auth** | Email magic link and OTP out of the box; JWT refresh handled; RLS is the security model |
+| Business logic | **Supabase Edge Functions** (Deno/TS) | Payment webhooks, call tokens, SMS dispatch. Secrets never reach the device |
+| Admin | **Next.js on Vercel** at `admin.<domain>` | One app, role-scoped views. Never bundled into the mobile app |
+| Calling | **LiveKit Cloud** (WebRTC), self-host later | Same category as Webex/Zoom. Open source, so self-hosting is a real exit ramp |
+| Payments | **Stripe** + Stripe Connect for centres | US-only. Connect forces centre KYC, which is an extra identity signal |
+| Identity check | **Stripe Identity or Persona** | Vendor holds the documents; C4 |
+| Push | **Expo Notifications** | One API for APNs and FCM |
+| Observability | **Sentry + PostHog** | Crashes and product analytics; free tiers suffice |
+| CI/CD | **GitHub Actions + EAS + `supabase db push`** | GitHub and SSH already configured |
+| Repo | **pnpm monorepo + Turborepo** | Shared generated DB types across app, admin and edge functions |
 
-### 4.1 Model availability, not bookings
+**Rejected:** Firebase (NoSQL fights the domain), custom auth, custom chat or media
+stack, microservices, Kubernetes, Nx, generic RBAC engines.
+
+---
+
+## 4. Identity and vetting
+
+### 4.1 Two access tiers
+
+| Tier | How you get it | What you can do |
+|---|---|---|
+| **Limited** | Email magic link verified | Own profile, browse public events and vendor directory, see that a centre exists |
+| **Primary** | A centre vouches for you | See member profiles, express interest, book consultations, appear in the matrimony directory |
+
+**Matrimony features require primary access.** No exceptions, enforced in RLS.
+
+### 4.2 Why two independent signals
+
+An email address costs nothing to create fifty of. A centre vouch is a social act
+that is expensive to fake, because it puts the centre's own standing behind the
+member. Vendor ID verification is the cheap, objective signal. **Requiring both** is
+what makes "vetted" defensible.
+
+Do not claim "no scammers". Claim: *"Every member is identity-verified and vouched
+for by a community centre."* The first is a lawsuit waiting for its first incident;
+the second is true and auditable.
+
+### 4.3 Roles
+
+```
+user_roles: platform_admin | platform_ops | center_admin | member | vendor
+```
+
+Store roles in **`app_metadata`**, never `user_metadata` — the latter is
+user-editable, so trusting it is a privilege-escalation bug.
+
+### 4.4 Anti-fraud operations
+
+Cheap measures that matter more than any single control:
+
+- **Progressive trust** — new accounts get a low monthly introduction allowance, raised by tenure
+- **Duplicate detection** — device and payment fingerprint, not just email
+- **No contact without mutual consent** (§6) — a scammer must convince a *centre*, not just a stranger
+- **Human review queue** — at ≤50 centres every report reaches a human within 24h
+- **Law-enforcement request policy written before launch**, not after the first subpoena
+- **Retention policy per data type**, with deletion that actually deletes
+
+---
+
+## 5. Community centres
+
+### 5.1 Model
+
+| Question | Decision |
+|---|---|
+| Who are they? | A mix — cultural, religious, nonprofit, private |
+| Size at launch | ≤50 |
+| Do they pay? | No subscription. Revenue via take rate, later |
+| Do they have member lists? | Usually yes — CSV, spreadsheet, or informal |
+| Who verifies members? | The centre, via QR presence, list import, or one-click vouch |
+
+**Centres are free to onboard.** Charging a nonprofit before they have seen value is
+the fastest route to losing them. Monetise later through the take rate.
+
+### 5.2 Centre onboarding — target 60 seconds
+
+Never ask a centre to type anything.
+
+```
+You create the centre → magic-link email → click → done
+      ↓
+CSV upload or "email us your list"  →  imported as pre-vouched
+```
+
+- No password, no signup form, no dashboard tour.
+- **Importing a list *is* the attestation.** The centre is vouching by uploading.
+- **No per-member approval queue.** This is the single biggest onboarding killer.
+
+### 5.3 Member onboarding — target 2 minutes
+
+```
+Centre displays QR → scan → email → name + basics → vendor ID check
+→ centre vouch auto-applied (they are physically at the centre) → verified → in
+```
+
+- **The QR scan is the vouch.** Presence at the centre is the attestation.
+- Web-first link that hands off to the app — a store download must not gate signup.
+- Fallbacks: CSV import (centre-initiated) and one-click vouch (edge cases).
+
+**Out of scope for v1:** per-centre white-labelling. It triples frontend cost.
+
+---
+
+## 6. Connection model — the graduated ladder
+
+Connection without a messaging firehose. This is also the revenue engine.
+
+| Level | What happens | Legal surface |
+|---|---|---|
+| **0 — No contact** | Profile visible only within a shared centre | Minimal |
+| **1 — Expression of interest** | One-tap, structured. *"Interested in an introduction."* **No free text** | Minimal |
+| **2 — Mutual acceptance** | Both agree → **centre is notified** | Low |
+| **3 — Mediated consultation** | Paid, platform-hosted call or meeting | Moderate |
+| **4 — Direct contact** | Contact details released, both consented | Highest |
+
+Levels 1–2 are structured intents with **templated notifications** — not
+free-form messages. This is decision D1 and it is what keeps moderation possible.
+
+**Level 3 is the monetisation point.** Paid introductions are an easier sell than
+attention, and they align the centre's incentives with the member's.
+
+**Apple Guideline 1.2** applies to any app with user-generated content: filtering,
+reporting, blocking and published contact info are mandatory. Structured intents keep
+this obligation small. Free text would drag the product into full UGC moderation.
+
+---
+
+## 7. Matchmaking — curated, not computed
+
+A human at the centre recommends. There is no algorithm, no scoring, no ML.
+
+```
+recommendations (id, center_id, member_id, recommended_profile_id,
+                 note, created_by, created_at)
+```
+
+Removed from the design: `match_results`, scoring functions, `reasons jsonb`,
+explainability machinery, "why wasn't I matched" support load, and the
+automated-eligibility legal exposure.
+
+Still required: `profiles.visibility`, `profiles.consent_at`, and RLS gating
+visibility to shared-centre membership.
+
+**No photo sharing before mutual consent.** In this category, photo exposure is the
+harm members actually fear.
+
+---
+
+## 8. Scheduling
+
+Deferred from Phase 0 but designed now, because retrofitting it is painful.
+
+### 8.1 Model availability, not bookings
 
 ```
 availability_rules (provider_id, weekday, start_local, end_local, tz, slot_minutes, buffer_minutes)
@@ -92,9 +226,9 @@ slots              (id, provider_id, start_at, end_at, state)
 bookings           (id, provider_id, member_id, start_at, end_at, status, payment_id)
 ```
 
-Generate concrete slots ahead of time (nightly `pg_cron`, ~60 days out).
+Slots are generated ahead of time (nightly `pg_cron`, ~60 days out).
 
-### 4.2 Make double-booking impossible at the database level
+### 8.2 Make double-booking impossible
 
 ```sql
 create extension if not exists btree_gist;
@@ -107,271 +241,331 @@ alter table bookings
   ) where (status in ('confirmed', 'pending'));
 ```
 
-Two users racing for the 10:00 slot cannot both win, regardless of client behaviour. This single constraint eliminates an entire class of support tickets and refund disputes.
+Two users racing for the same slot cannot both win, regardless of client behaviour.
 
-### 4.3 Pay-first requires a hold, not a booking
+### 8.3 Pay-first requires a hold
 
-1. User selects slot → create hold (`expires_at = now() + 10 min`), or a `pending` booking with `expires_at`.
-2. Create payment intent → user pays.
-3. Signed webhook `payment.succeeded` → flip hold to `confirmed` **in one transaction**.
-4. `pg_cron` releases expired holds every minute.
+1. Reserve the slot (`expires_at = now() + 10 min`)
+2. Create the payment intent
+3. Signed webhook `payment.succeeded` → confirm, **in one transaction**
+4. `pg_cron` releases expired holds every minute
 
-**Never confirm a booking from the client's "payment succeeded" callback.** Only from the signed server webhook, processed **idempotently** (`provider_event_id` unique constraint).
+**Never confirm from the client callback.** Only from the signed server webhook,
+processed idempotently (`provider_event_id` unique).
 
-### 4.4 Timezones
+### 8.4 Timezones
 
-- All timestamps are `timestamptz`.
-- Store `provider.tz`; render in device timezone.
-- The single most common bug in this category: a provider in Kolkata and a user in Dubai seeing different slot grids. Write a test for this on day one.
+All timestamps `timestamptz`. Store `provider.tz`. Render in device timezone.
+US-specific: **Arizona does not observe DST**; test AZ, HI and AK explicitly.
 
-### 4.5 Reminders
+### 8.5 Reminders and calendar
 
-`pg_cron` sweeps confirmed bookings for "starts in 24h / 1h" → push + email. Track `reminder_sent_at` so the sweep is idempotent across restarts.
-
-### 4.6 Calendar sync
-
-Ship an **ICS feed URL** per user first (`/calendar.ics?token=…`). Works with Google, Apple and Outlook for zero integration cost. Build true Google Calendar two-way sync only if users ask.
+Idempotent `pg_cron` sweep at 24h and 1h before. Ship an **ICS feed URL** first —
+works with Google, Apple and Outlook for zero integration cost.
 
 ---
 
-## 5. Voice calls
+## 9. Calling — LiveKit, VoIP only
 
-"In-app VoIP" and "PSTN to a mobile number" are different products:
+Same mechanism as Webex, Zoom and Meet: WebRTC plus an SFU. LiveKit supplies the
+engine; we supply the UI.
 
-| | In-app VoIP | PSTN (real phone numbers) |
+### 9.1 Four layers
+
+| Layer | Does | Owner |
 |---|---|---|
-| Mechanism | Both parties in-app, WebRTC | App dials a mobile; their phone rings |
-| Provider | **LiveKit** (self-hostable) or Agora | **Twilio** Programmable Voice |
-| Cost | per participant-minute | per minute + number rental |
-| Compliance | modest | **heavy** — number provisioning, DLT/TRAI in India, recording consent |
+| Signalling | Offer/answer, ICE candidates | LiveKit SDK |
+| Media | Encrypted audio, forwarded by SFU | LiveKit |
+| NAT traversal | STUN + **TURN** — the relay that saves the 10–20% behind firewalls | LiveKit Cloud (included) |
+| Authorisation | Short-lived token: *this user, this room, these 60 minutes* | **Us** |
 
-**Recommendation: VoIP only, in Phase 5.** It fully covers the "consultation call" use case at far lower cost and with no regulatory surface. Add PSTN only when a real user requires it — and when you do, **always use Twilio masked/proxy numbers** so matched users never learn each other's real number. In a matchmaking-adjacent product that is a safety requirement.
+We own **two things**: the token endpoint (an Edge Function, ~20 lines) and the room
+lifecycle (`booking:{id}`, max 2 participants, auto-close 5 minutes after `end_at`).
 
-**Architecture:** LiveKit Cloud (or self-hosted on a small VM) + an Edge Function that mints a short-lived access token scoped to a single room. Room name `booking:{booking_id}`, max 2 participants, auto-close at `end_at + 5 min`. Never ship the LiveKit API secret in the app.
+### 9.2 Decisions
 
-**Always provide a fallback.** WebRTC fails on poor or corporate networks. A "call failed? dial this number / send a voice note" path prevents 1-star reviews.
-
----
-
-## 6. Chat
-
-| Approach | Build time | Verdict |
-|---|---|---|
-| Managed SDK (Stream Chat / Sendbird / TalkJS) | ~1–2 weeks | Read receipts, typing, threads, media, moderation, offline queue, push — all solved. Roughly $100–400/month at this scale |
-| Supabase Realtime + own `messages` table | ~4–8 weeks | Adequate for a demo and low-concurrency text; will be rebuilt later |
-| Fully custom WebSocket service | 4–6 months | Never |
-
-**Plan: Supabase Realtime for Phases 1–2, with a schema designed for migration.**
-
-- Keep `messages` as the **canonical source of truth** in Postgres. A vendor becomes transport + fan-out, not the system of record. That makes swapping providers a weekend rather than a rewrite.
-- One conversation **per booking**, not a global inbox. Simpler to build and a better fit: chat exists *around an appointment*.
-- Push fan-out via Edge Function on insert.
-- **Moderation is not optional** in a matching product. Even in Phase 1: server-side filter list, user block/report, admin visibility.
-
-**Switch to a managed SDK when any trigger fires:** >~200 concurrent chat users, moderation dashboards required, or repeated complaints about missed messages on flaky networks.
+- **VoIP only.** No PSTN at launch. PSTN adds number inventory, STIR/SHAKEN, spam-label reputation, and per-minute billing disputes.
+- **Audio first.** Audio survives bad networks far better than video.
+- **LiveKit Cloud for v1**, self-hosting documented as an exit ramp (~$20–40/mo VPS at this volume). Never build our own media stack.
+- **No E2EE** (see C6). Recording, if enabled, requires all-party consent in CA, FL, IL, MD, MA, MT, NV, NH, PA, WA — announce in-call and log consent.
+- **Cost** is per participant-minute; a 30-minute 2-person call bills 60 minutes. Cap call length accordingly.
+- **Provider-side dial-in** is the pragmatic middle path if supply resists installing the app: the centre dials into the same room by phone. One server-side function, not an app feature.
 
 ---
 
-## 7. Match profiling
+## 10. Messaging — structured notifications only
 
-Two hard rules:
+Decision D1. There is **no free-text chat in v1** and no global inbox.
 
-1. **Never let the client query the candidate pool.** A direct `select * from profiles` is a PII scrape waiting to happen. Matching runs in a Postgres or Edge Function returning *ranked, limited* results containing only fields the profile permits.
-2. **Consent and deletion are features.** Store `profile_visibility` and `consent_at`; support hard deletion (GDPR, India DPDP Act 2023). If any ranking is automated, provide an explanation path and human appeal — "why wasn't I matched" is guaranteed support traffic.
+Included:
+
+- Templated notifications: *running late*, *reschedule request*, *call ready*
+- Booking-scoped, auto-expiring
+- Block and report available from day one
+- Server-side filtering if any text is ever introduced
+
+Excluded: free-form text threads, media attachments, E2EE, a universal messenger.
+
+**Why:** free-form messaging between strangers drags in harassment, CSAM exposure via
+media, subpoena handling, retention obligations and — if centres touch wellness —
+Washington's My Health My Data Act, the rare US privacy law with a private right of
+action. Structured intents retain the coordination value with a fraction of the
+surface.
+
+**Also:** E2EE would be a liability here, not a safeguard. With E2EE we could not act
+on abuse reports, run filtering, or respond to legal process — while users would assume
+we could. Plain storage with tight access control and a retention clock is easier to
+operate and easier to defend.
+
+---
+
+## 11. Payments — parked, with notes
+
+Deferred for a dedicated discussion. What is already known:
+
+- **Stripe**, US-only. Stripe Connect for centres, which forces centre KYC.
+- **We set the price** in agreement with the centre, and take a markup. That makes us **merchant of record**: we are liable for delivery, not the centre.
+- Consequences to design for: refund policy written before the first booking, chargeback-rate discipline, and **1099-K** reporting at volume.
+- Keep the markup modest and transparent (10–20%), shown as a platform fee on the receipt.
+- Build an **entitlement layer** (`entitlements(user_id, key, source, expires_at)`) that is payment-rail agnostic, so Apple's rules can be satisfied by flipping a flag rather than a refactor.
+- **Apple/Guideline note:** real-world services may be paid externally; digital goods consumed in-app require IAP. Recent US litigation has shifted the external-link position — **verify current status** before architecting around it.
+
+---
+
+## 12. Admin dashboard and RBAC
+
+**One Next.js admin app, role-scoped views.** Not two products. At ≤50 centres, two
+codebases is pure overhead.
 
 ```
-profiles      (user_id, structured attributes, visibility, consent_at)
-preferences   (user_id, age_range, location, dealbreakers…)
-match_results (viewer_id, subject_id, score, reasons jsonb, computed_at)
+admin.<domain>  (never inside the mobile bundle)
+   ├─ platform_admin  → all centres, all members, global funnel
+   ├─ platform_ops    → support: read-only plus refunds (later)
+   └─ center_admin    → only their own centre's members, vouches, events, vendors
 ```
 
-**Deterministic, rule-based scoring first, explainable.** Resist ML until there are thousands of outcomes — otherwise you optimise against noise and cannot explain a rejection.
+Four roles, hard-coded. **No generic permission engine** — a month of work to solve a
+problem we do not have.
+
+### 12.1 Tenant scoping lives in the database
+
+Hiding UI is not access control. Every domain table carries `center_id`, and one RLS
+pattern covers nearly everything:
+
+```sql
+create policy center_scope on memberships
+  for all to authenticated
+  using (
+    exists (select 1 from user_roles
+            where user_id = auth.uid() and role = 'platform_admin')
+    or center_id = (auth.jwt() -> 'app_metadata' ->> 'center_id')::uuid
+  );
+```
+
+The client cannot widen it.
+
+### 12.2 Recording registrations and sign-ups
+
+Resist building an event pipeline. **Four timestamps give 90% of the funnel:**
+
+| Column | Stage |
+|---|---|
+| `users.created_at` | Signed up |
+| `users.email_verified_at` | Email verified → limited access |
+| `memberships.vouched_at` | Centre-verified → primary access |
+| `memberships.first_booking_at` | Activated |
+
+The funnel (`invited → signed up → verified → vouched → active`) is then one query,
+per centre and platform-wide. Add an events table only when a question arises that
+timestamps cannot answer.
+
+### 12.3 Two non-negotiables
+
+1. **`audit_log`** — `actor_id, action, target_type, target_id, before, after, created_at`. Every vouch, revoke, refund and role change. In a vetting product the log *is* the answer when a member disputes "I was vouched" or a centre disputes "we never approved them". Retrofitting loses all prior history.
+2. **Impersonation must be logged.** "View as centre" is the most useful and most dangerous button in the app. Time-limited, banner-visible, and every action recorded as impersonated actor *plus* real actor.
 
 ---
 
-## 8. Payments
+## 13. Design system
 
-### 8.1 Rails
-
-- **India-first → Razorpay** (UPI, cards, netbanking, subscriptions, RBI-compliant).
-- **Global → Stripe.**
-- Abstract behind one interface (`createIntent`, `refund`, `verifyWebhook`) so the provider is configuration, not a refactor.
-
-### 8.2 The App Store landmine
-
-Apple Guideline 3.1.1 requires IAP (15–30% cut) for digital goods consumed in-app. Guideline 3.1.3(e) permits external payment for **real-world services** performed outside the app. This product sits on the line:
-
-| Feature | Likely classification | Rail |
-|---|---|---|
-| Paid consultation call with a person | Real-world service → external OK | Razorpay / Stripe |
-| Event or workshop ticket (physical event) | Real-world service → external OK | Razorpay / Stripe |
-| Match-profiling fee | **Ambiguous** — if it unlocks in-app digital content, Apple may deem it IAP | Needs early review |
-| Ad-free / premium features | Digital → **IAP required** | RevenueCat |
-
-**Mitigation:** build an **entitlement layer** (`entitlements(user_id, key, source, expires_at)`) that is payment-rail agnostic, and put rail choice behind a remote feature flag. If App Review rejects the Stripe flow, flip a flag and ship RevenueCat without a refactor. Budget 2–4 weeks for review cycles, not 2–4 days.
-
-### 8.3 Non-negotiables
-
-- Idempotent webhook handler with signature verification.
-- Append-only `transactions` ledger; refunds as **separate rows**, never mutated amounts.
-- `payment_events` table storing raw provider payloads for forensics.
-
----
-
-## 9. Events, vendors, compass
-
-- **Events:** same slot machinery but **capacity-based**, not exclusive — `event_occurrences(capacity, booked_count)`, `tickets`. Do **not** reuse the booking exclusion constraint; use `select … for update` on the counter.
-- **Vendors:** `vendors(id, name, category, center_id, status, featured_until)`. Also the future advertising inventory (§12).
-- **Compass:** `expo-sensors` magnetometer + `expo-location` heading; bearing maths is ~30 lines. High perceived value, low cost — schedule last. Delight, not foundation.
-
----
-
-## 10. Design system
-
-"Clean, simple, appealing" is won in **tokens**, not components.
+"Clean, simple, appealing" is won in tokens, not components.
 
 ```
 spacing: 4pt scale (4, 8, 12, 16, 24, 32, 48)
 radius:  6 / 12 / 20 / full
-type:    maximum 5 sizes, with line-heights
+type:    max 5 sizes with line-heights
 colour:  semantic only — bg, surface, border, text, muted, accent, danger, success
 ```
 
-Rules that pay off for years:
+- Semantic colour names so dark mode and re-branding are one file
+- Minimum 44pt touch targets
+- No hardcoded hex in screens
+- Build ~10 primitives before any feature screen: `Button`, `Input`, `Card`, `Sheet`, `Badge`, `Avatar`, `ListRow`, `EmptyState`, `Skeleton`, `Toast`
 
-- **Semantic colour names** — dark mode and re-branding become one file.
-- **Minimum 44pt touch targets.**
-- **No hardcoded hex in screens.**
-- Build ~10 primitives before any feature screen: `Button`, `Input`, `Card`, `Sheet`, `Badge`, `Avatar`, `ListRow`, `EmptyState`, `Skeleton`, `Toast`. Every screen afterwards is assembly.
-
-Use Reanimated + Gesture Handler sparingly (sheet drag, list press feedback) and Lottie for at most one onboarding animation. Restraint reads as premium; gratuitous motion reads as amateur.
+Reanimated and Gesture Handler used sparingly. One Lottie animation at most.
+Restraint reads as premium; gratuitous motion reads as amateur.
 
 ---
 
-## 11. Deployment, environments, scale, maintenance
-
-### 11.1 Environments — exactly three
+## 14. Deployment, environments, maintenance
 
 | Env | Backend | App channel |
 |---|---|---|
 | local | Supabase CLI local stack | Expo dev |
-| staging | Supabase branch DB / separate project | EAS internal distribution + TestFlight internal |
+| staging | Supabase branch DB | EAS internal + TestFlight internal |
 | prod | Supabase Pro | Play internal → staged rollout; App Store phased release |
 
-### 11.2 Never click-ops the schema
+**Never click-ops the schema.** All DDL lives in `supabase/migrations/*.sql`, applied
+by CI on merge. This is the difference between a maintainable app and one nobody dares
+change in year two.
 
-All DDL lives in `supabase/migrations/*.sql`, applied by CI on merge to `main`. This single habit separates a maintainable app from one nobody dares change in year two.
+**Pipeline:** PR → lint, `tsc --noEmit`, unit tests, migration diff. Merge to `main` →
+apply to staging → EAS internal build. Tag `v*` → store submission with manual approval.
 
-### 11.3 Pipeline (GitHub Actions)
+**Install early:**
+- `app_config` + **minimum-supported-version check on launch** — without it you support every version forever
+- **Remote feature flags** — ship dark, enable per cohort, kill switches on anything touching money
 
-1. **PR** → lint, `tsc --noEmit`, unit tests, migration diff check.
-2. **Merge to `main`** → apply migrations to staging → EAS build to internal testers.
-3. **Tag `v*`** → EAS build + submit to stores, manual approval gate.
+**Hygiene:** runbooks in `docs/runbooks/` (refund, vouch, rotate key), ADRs in
+`docs/adr/`, Sentry alerts to phone, and **quarterly restore tests** — an untested
+backup is not a backup.
 
-### 11.4 Scale reality
+**Indexes from day one:** `bookings(provider_id, start_at)`, `messages(conversation_id, created_at)`.
 
-At 1,000 users, Supabase Pro + Edge Functions + LiveKit Cloud will not struggle. Real ceilings arrive at DB connections (use the pooler), Edge Function invocation limits, and LiveKit concurrent minutes. The first genuine strain will be **push fan-out** and **LiveKit minutes**, not the database.
+**Scale reality:** the first things to strain are push fan-out and call minutes, not
+the database. Do not pre-optimise further.
 
-Add indexes from day one: `bookings(provider_id, start_at)`, `messages(conversation_id, created_at)`. Do not pre-optimise beyond that.
-
-### 11.5 Two maintenance mechanisms to install early
-
-- **`app_config` table + minimum-supported-version check on launch.** Enables force-updating clients stuck on a broken API contract. Without it you support every version forever.
-- **Remote feature flags** (PostHog or the same table). Ship dark, enable per cohort, kill switches for anything touching money.
-
-### 11.6 Ops hygiene
-
-- `docs/` runbooks: refund a booking, verify a centre, rotate a key.
-- `docs/adr/` — architecture decision records with dates and rationale.
-- Sentry alerts to phone.
-- **Restore-test backups quarterly.** An untested backup is not a backup.
-
-### 11.7 Rough monthly cost at 1,000 users
-
-| Item | Cost |
-|---|---|
-| Supabase Pro | ~$25 |
-| EAS | ~$0–99 |
-| LiveKit | ~$50–150 |
-| SMS / OTP | ~$10–30 |
-| Sentry / PostHog | free–$50 |
-| Vercel | $0–20 |
-| Apple Developer | $99/year |
-| Google Play | $25 once |
-
-**Total: roughly $150–400/month**, plus ~15% transaction fees on payments.
+**Indicative cost at 1,000 users:** Supabase Pro ~$25, EAS $0–99, LiveKit $50–150,
+email/SMS $10–30, Sentry/PostHog free–$50, Vercel $0–20, Apple $99/yr, Google $25
+once. **Roughly $150–400/month** plus payment processing.
 
 ---
 
-## 12. Advertising (future, optional)
+## 15. US go-live checklist
 
-Two things cost nothing today and prevent a refactor later:
+Parked as a workstream, but start the slow items early.
 
-1. Keep `vendors.featured_until` plus an `impressions` / `clicks` event design in place. **Vendor promotion is the best ad product here** — native, relevant, no SDK required.
-2. Reserve exactly **one** ad slot in the UI (e.g. below the events list). Never more.
+**Business (~2–4 weeks)**
+- LLC, EIN, business bank account (required before Stripe)
+- Terms of Service, Privacy Policy, Acceptable Use, Refund Policy, Trust & Safety guidelines
+- One session with a US lawyer on dating-service statutes and platform liability (~$1–3k)
 
-When integrating: AdMob for reach, or direct-sold vendor placements at higher CPM.
+**Stores**
+- Apple Developer Program ($99/yr) — **organisation accounts need a DUNS number** (1–2 weeks)
+- Google Play ($25 once)
+- **In-app account deletion** — Apple 5.1.1(v), mandatory
+- **App Privacy** labels and **Data Safety** form — truthful and audited
+- Age rating **18+**
+- UGC compliance if members can contact each other (Guideline 1.2)
+- Export-compliance declaration (routine)
+- Budget **2–4 weeks** of review cycles and at least one rejection
 
-**Keep ads out of chat and out of the booking flow.** Never monetise the moment a user is trying to pay.
+**Privacy**
+- CCPA notice at collection and "Do Not Sell/Share" (say it even if untrue of you)
+- Breach-notification runbook covering all 50 states
+- Retention policy per data type; deletion that actually deletes
+- Incident response one-pager; support inbox with a stated response time
+- **No SSN, no documents, no biometric templates** in our database
+
+**Not needed at this stage:** SOC 2, HIPAA, full-time counsel.
 
 ---
 
-## 13. Roadmap
+## 16. Phase 0 — the PoC to build now
 
-| Phase | Duration | Deliverable | Exit criteria |
+**Scope: screens and user-flow transitions, with mock data. No backend, no auth, no payments.**
+
+Deliverables:
+
+1. **Design tokens** and ~10 UI primitives
+2. **Member app flow** — onboarding QR → details → verification status → home
+3. **Events and directory** — calendar, event detail, vendor list
+4. **Connection flow** — profile card, express interest, mutual acceptance (mock)
+5. **Admin mock** — three screens: platform funnel, centre member list with vouch action, member detail
+6. **Consistent transitions** — the point of the demo is how screens move, not just how they look
+
+**Why the admin mock earns its place:** in a demo, *"how does a centre actually run
+this?"* is the hardest question to answer, and an operational screen answers it faster
+than a polished app screen.
+
+**Acceptance:** the demo runs offline, never breaks, and looks finished on a phone.
+
+---
+
+## 17. Roadmap
+
+| Phase | Duration | Deliverable | Exit criterion |
 |---|---|---|---|
-| **0 — Shell** | 1–2 wks | Monorepo, Expo app, design tokens, ~10 primitives, navigation, mock data only | Demo runs offline, never breaks, looks finished |
-| **1 — Identity + Community** | 3–4 wks | Auth (email OTP + magic link), profile, centre membership, `center_admin` approval, admin dashboard v1 | A real centre can verify a real member |
-| **2 — Events + Vendors** | 3–4 wks | Calendar UI, event detail, tickets (free first), vendor directory, ICS export | TestFlight / Play internal with ~20 real users |
-| **3 — Bookings + Payments** | 5–6 wks | Availability, slots, holds, Razorpay/Stripe, confirmations, refunds, reminders | First real paid booking, end to end |
-| **4 — Chat** | 2–3 wks | Conversation per booking, realtime, push, block/report | Replaces off-app WhatsApp coordination |
-| **5 — VoIP** | 2–3 wks | LiveKit room per booking, token minting, call UI, fallback | A real consultation happens in-app |
-| **6 — Match profiling** | 3–4 wks | Consent, preferences, server-side ranking, gated visibility | Reviewed by someone focused on privacy |
-| **7 — Polish / Scale** | ongoing | Ads, PSTN, moderation tooling, self-host evaluation | — |
+| **0 — PoC** | 1–2 wks | Screens, tokens, mock data, admin mock | Demo runs offline and looks finished |
+| **1 — Identity + centre onboarding** | 3–4 wks | Magic-link auth, QR member onboarding, CSV import, vouch flow, audit log | One real centre onboards and vouches a real member |
+| **2 — Events + directory** | 3–4 wks | Calendar, event detail, vendors, ICS export | ~20 real users on TestFlight/Play internal |
+| **3 — Scheduling + payments** | 5–6 wks | Availability, holds, Stripe + Connect, refunds, reminders | First real paid consultation, end to end |
+| **4 — Calling** | 2–3 wks | LiveKit room per booking, token minting, audio UI, fallback | First real consultation conducted in-app |
+| **5 — Structured notifications** | 1–2 wks | Templated intents, block/report | Replaces off-app coordination |
+| **6 — Curated recommendations** | 2–3 wks | Centre-curated lists, consent, visibility gating | Used by a real centre for real introductions |
+| **7 — Broadcast, PSTN, polish** | ongoing | Parked items, ads evaluation, self-host review | — |
 
-**Realistic estimate:** ~6–9 months solo to a solid v1; ~3–4 months with two developers. **Phases 0–2 produce a showable demo in 6–8 weeks.**
-
----
-
-## 14. Risks
-
-1. **Scope, not scale.** Five modules is the risk. If the demo date is fixed, cut Phases 4–6 rather than building everything thinly.
-2. **SMS lead time.** DLT registration in India is 2–4 weeks of waiting, startable today at no cost.
-3. **App Review on payments.** The IAP question can cost 2–4 weeks and 15–30% margin. Resolve before building paid flows.
-4. **Two-sided supply.** Bookings and events need providers/centres publishing availability. Seed 2–3 centres manually before launch or the app looks empty.
-5. **Chat expectations.** Users benchmark against WhatsApp. Matching that for free is impossible; a booking-scoped chat (not a general messenger) is the honest positioning.
-6. **Privacy exposure in match profiling** is the highest-liability surface. RLS, server-side matching and deletion are not optional.
+**Solo estimate:** Phase 0 in 1–2 weeks; a revenue-capable product in roughly 3–4
+months; calling at ~5 months. The earlier 6–9 month figure assumed all five modules.
 
 ---
 
-## 15. Open decisions required before build
+## 18. Risks
 
-1. **Primary market and currency** — India-only, or India + diaspora? Decides Razorpay vs Stripe, SMS provider, DLT, DPDP vs GDPR posture. (The +0530 timezone suggests India — confirm.)
-2. **Are calls in-app only, or must they ring a real mobile number?** Roughly 10× difference in cost and compliance burden.
-3. **Is the demo date fixed, and what is it?** Determines which phases are in scope.
-4. **Solo or team?** Determines whether the monorepo and admin dashboard fit in Phase 1 or must slip.
-5. **Is match profiling algorithmic matching, or a curated directory a centre recommends from?** The latter is roughly 10× cheaper and often what users actually want.
-6. **Who operates the community centres** — staff who will log into an admin dashboard, or are you the sole operator for now?
+1. **Scope, not scale.** Five modules is the risk. Cut phases rather than build everything thinly.
+2. **Centre onboarding is the product risk.** If centres will not publish events and vouch members, nothing else matters. Prove it with one design partner before building for fifty.
+3. **Fraud.** Designed out via C1–C4 and §6, but never eliminated. Marketing must promise process, not outcomes.
+4. **App Review on payments** can cost 2–4 weeks and 15–30% margin. Resolve before building paid flows.
+5. **Two-sided supply.** Seed 2–3 centres manually before launch or the app looks empty.
+6. **Privacy exposure.** Vetting data is the crown jewel. C1–C3 exist for this.
+7. **Solo capacity.** Buy every piece of undifferentiated plumbing. Every week spent on auth or payments is a week not spent on the centre experience.
 
 ---
 
-## 16. Proposed repository layout
+## 19. Open questions
+
+1. **Centre oversight** — should a centre see *who* its members are contacting at levels 1–2, or is that private to the member? Sells well to conservative centres, repels members.
+2. **No-show policy** — full refund, credit, or centre's discretion? Determines whether a wallet/credit system is needed.
+3. **Which onboarding flow to spec fully first** — centre or member? (Recommendation: centre, because member onboarding is worthless if centres do not join.)
+4. **Payment discussion** — pricing model, refund policy, take-rate mechanics, 1099-K handling. Parked, needs its own session.
+5. **Phase 0 aesthetics** — brand direction, colour, typography. Not yet discussed.
+
+---
+
+## 20. Repository layout
 
 ```
 mmc/
   apps/
     mobile/          # Expo app (iOS + Android)
-    admin/           # Next.js ops & centre dashboard
+    admin/           # Next.js ops and centre dashboard
   packages/
-    ui/              # design tokens + shared primitives
-    types/           # generated DB types + domain types
+    ui/              # design tokens and shared primitives
+    types/           # generated DB types and domain types
     config/          # shared tsconfig, eslint, tailwind preset
   supabase/
     migrations/      # all DDL, CI-applied
-    functions/       # Edge Functions (webhooks, tokens, SMS, matching)
+    functions/       # Edge Functions (webhooks, tokens, matching)
   docs/
+    initialplan.md   # this document
+    context-log.md   # dated decision and discussion log
     adr/             # architecture decision records
     runbooks/        # operational procedures
 ```
 
-Rationale: shared generated DB types across mobile, admin and Edge Functions; one PR per feature; atomic schema-and-client changes. Turborepo provides task caching without Nx's overhead.
+Rationale: shared generated DB types across app, admin and Edge Functions; one PR per
+feature; atomic schema-and-client changes. Turborepo for task caching without Nx's
+overhead.
+
+---
+
+## 21. Parked register
+
+| Item | Why parked | Revisit when |
+|---|---|---|
+| Payments, markup, take rate | Needs a dedicated deep-dive on merchant-of-record liability, refunds, 1099-K | Before Phase 3 |
+| Broadcast / announcements | Nice-to-have; not needed to prove the wedge | After Phase 2 |
+| PSTN calling | Cost and compliance disproportionate at this stage | When a centre demands it |
+| Go-live legal and store submissions | Only relevant after the PoC | Before Phase 1 ships externally |
+| Advertising | Optional revenue | After retention is proven |
+| White-label per centre | Triples frontend cost | Only if a paying centre requires it |
