@@ -1,0 +1,33 @@
+{
+  "expo": {
+    "name": "MMC",
+    "slug": "mmc",
+    "scheme": "mmc",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "newArchEnabled": true,
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "app.mmc.mobile"
+    },
+    "android": {
+      "package": "app.mmc.mobile",
+      "adaptiveIcon": {
+        "backgroundColor": "#E9F0DA",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": ["expo-router", "expo-status-bar", "expo-secure-store"],
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
+}

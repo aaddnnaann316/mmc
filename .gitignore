@@ -1,0 +1,26 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+build/
+.tmp-export/
+*.tsbuildinfo
+
+# Expo
+.expo/
+web-build/
+
+# Logs
+*.log
+npm-debug.*
+yarn-debug.*
+yarn-error.*
+
+# Local environment
+.env
+.env*.local
+
+# OS
+.DS_Store
+Thumbs.db
