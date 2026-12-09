@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MMC — Direction A, green pastel</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 36px 24px 60px;
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    background: #ECEFEC; color: #17251D;
+  }
+  .wrap { max-width: 1080px; margin: 0 auto; }
+  h1.title { font-family: Georgia, "Iowan Old Style", "Times New Roman", serif;
+             font-size: 22px; color: #263E33; margin: 0 0 6px; }
+  p.sub { margin: 0 0 30px; font-size: 13px; color: #5C6B62; max-width: 68ch; line-height: 1.55; }
+
+  .swatches { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 34px; }
+  .sw { width: 132px; height: 66px; border-radius: 8px; padding: 6px 8px;
+        display: flex; flex-direction: column; justify-content: flex-end;
+        font-family: ui-monospace, Menlo, monospace; font-size: 9px; line-height: 1.4; }
+
+  .row { display: grid; grid-template-columns: 340px 1fr; gap: 34px; align-items: start; }
+  @media (max-width: 860px) { .row { grid-template-columns: 1fr; } }
+
+  /* ---- phone frame ---- */
+  .phone {
+    width: 340px; border-radius: 34px; background: #F6FAF5;
+    border: 8px solid #263E33; overflow: hidden;
+    box-shadow: 0 24px 50px rgba(38,62,51,.22);
+  }
+  .statusbar { height: 30px; display: flex; align-items: center; justify-content: space-between;
+               padding: 0 18px; font-size: 10px; color: #5C6B62; background: #F6FAF5; }
+  .screen { padding: 6px 18px 22px; }
+
+  .eyebrow { font-family: Georgia, serif; font-size: 10px; letter-spacing: .16em;
+             text-transform: uppercase; color: #4E8A6B; margin: 10px 0 4px; }
+  .greet { font-family: Georgia, "Iowan Old Style", serif; font-size: 25px; line-height: 1.2;
+           color: #263E33; margin: 0 0 4px; letter-spacing: -0.01em; }
+  .subgreet { font-size: 12px; color: #67786D; margin: 0 0 18px; }
+
+  .centrecard { background: #fff; border: 1px solid #D9E5DB; border-radius: 16px;
+                padding: 14px; margin-bottom: 12px; }
+  .centrecard .lbl { font-size: 9.5px; letter-spacing: .14em; text-transform: uppercase;
+                     color: #4E8A6B; margin: 0 0 5px; }
+  .centrecard .nm { font-family: Georgia, serif; font-size: 15px; color: #263E33; margin: 0 0 3px; }
+  .centrecard .mt { font-size: 11px; color: #67786D; margin: 0; }
+  .badge { display: inline-block; font-size: 9px; font-weight: 700; letter-spacing: .1em;
+           text-transform: uppercase; background: #E4EFE7; color: #2F6B4E;
+           padding: 3px 8px; border-radius: 999px; margin-top: 9px; }
+
+  .sect { font-family: Georgia, serif; font-size: 13px; color: #263E33;
+          margin: 18px 0 9px; letter-spacing: .01em; }
+
+  .evcard { background: #fff; border: 1px solid #D9E5DB; border-radius: 16px;
+            padding: 13px 14px; margin-bottom: 9px; }
+  .chip { display: inline-block; font-size: 9px; font-weight: 700; letter-spacing: .09em;
+          text-transform: uppercase; background: #EDF5EF; color: #3F7256;
+          padding: 3px 8px; border-radius: 999px; margin-bottom: 7px; }
+  .evtitle { font-family: Georgia, serif; font-size: 14.5px; color: #263E33; margin: 0 0 3px; line-height: 1.3; }
+  .evmeta { font-size: 11px; color: #67786D; margin: 0; }
+
+  .btn { display: block; width: 100%; padding: 13px; border: none; border-radius: 12px;
+         background: #2F5344; color: #F2F7F3; font-size: 13px; font-weight: 600;
+         font-family: system-ui, sans-serif; margin: 14px 0 8px; }
+  .btng { display: block; width: 100%; padding: 12px; border-radius: 12px;
+          background: transparent; border: 1px solid #C9DBCE; color: #2F5344;
+          font-size: 12.5px; font-weight: 600; font-family: system-ui, sans-serif; }
+
+  .tabbar { display: flex; border-top: 1px solid #D9E5DB; background: #fff; margin-top: 16px; }
+  .tab { flex: 1; text-align: center; padding: 11px 0 13px; font-size: 9.5px;
+         letter-spacing: .06em; color: #8A9A90; text-transform: uppercase; font-weight: 600; }
+  .tab.on { color: #2F5344; }
+  .tab .dot { display: block; width: 4px; height: 4px; border-radius: 50%;
+              background: #2F5344; margin: 5px auto 0; }
+
+  /* ---- notes column ---- */
+  .notes h2 { font-family: Georgia, serif; font-size: 15px; color: #263E33;
+              margin: 0 0 10px; }
+  .notes h2:not(:first-child) { margin-top: 26px; }
+  .notes ul { margin: 0; padding-left: 18px; font-size: 12.5px; line-height: 1.7; color: #3E4F45; }
+  .notes li { margin-bottom: 6px; }
+  .notes code { font-family: ui-monospace, Menlo, monospace; font-size: 11px;
+                background: #E7EFE9; padding: 1px 5px; border-radius: 4px; color: #2F5344; }
+  .locked { margin-top: 6px; padding: 14px; border-radius: 14px; background: #EDF1EE;
+            border: 1px dashed #C4D3C8; font-size: 11.5px; color: #7C8A81; line-height: 1.6; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <h1 class="title">Direction A — green pastel</h1>
+  <p class="sub">
+    Same structure, serif headings and quiet layout as A, with the palette moved from
+    indigo to soft greens. Judge the feel, not the placeholder copy.
+  </p>
+
+  <div class="swatches">
+    <div class="sw" style="background:#263E33;color:#C6D6CB">
+      <span>ink</span><span>#263E33</span>
+    </div>
+    <div class="sw" style="background:#2F5344;color:#CFDFD4">
+      <span>primary</span><span>#2F5344</span>
+    </div>
+    <div class="sw" style="background:#4E8A6B;color:#E3F0E8">
+      <span>accent</span><span>#4E8A6B</span>
+    </div>
+    <div class="sw" style="background:#F6FAF5;color:#8B9A90;border:1px solid #D9E5DB">
+      <span>surface</span><span>#F6FAF5</span>
+    </div>
+    <div class="sw" style="background:#E4EFE7;color:#4A6B56">
+      <span>wash</span><span>#E4EFE7</span>
+    </div>
+    <div class="sw" style="background:#D9E5DB;color:#4A6B56">
+      <span>border</span><span>#D9E5DB</span>
+    </div>
+    <div class="sw" style="background:#67786D;color:#E9EFEA">
+      <span>muted</span><span>#67786D</span>
+    </div>
+  </div>
+
+  <div class="row">
+
+    <div class="phone">
+      <div class="statusbar"><span>9:41</span><span>◍ ⋯ ▮</span></div>
+      <div class="screen">
+
+        <p class="eyebrow">Riverside Community Centre</p>
+        <h2 class="greet">Good evening,<br>Anjali</h2>
+        <p class="subgreet">3 events this week</p>
+
+        <div class="centrecard">
+          <p class="lbl">Your centre</p>
+          <p class="nm">Riverside Community Centre</p>
+          <p class="mt">Jersey City · 412 members</p>
+          <span class="badge">Verified</span>
+        </div>
+
+        <p class="sect">Next 7 days</p>
+
+        <div class="evcard">
+          <span class="chip">Sat · 6:30 PM</span>
+          <p class="evtitle">Winter Recital &amp; Tea</p>
+          <p class="evmeta">12 seats left · Main hall</p>
+        </div>
+
+        <div class="evcard">
+          <span class="chip">Sun · 11:00 AM</span>
+          <p class="evtitle">Hindi Conversational Circle</p>
+          <p class="evmeta">8 seats left · Room 2</p>
+        </div>
+
+        <button class="btn">View all events</button>
+        <button class="btng">Find a centre near me</button>
+
+        <div class="tabbar">
+          <div class="tab on">Home<span class="dot"></span></div>
+          <div class="tab">Marriage</div>
+          <div class="tab">Events</div>
+        </div>
+
+      </div>
+    </div>
+
+    <div class="notes">
+
+      <h2>Why this works</h2>
+      <ul>
+        <li>The serif carries <strong>seriousness</strong> — the signal that matters for a
+            matrimony product. Green instead of indigo makes it warmer and less corporate
+            without drifting toward dating-app territory.</li>
+        <li>Pastel green is restful at volume. A marriage-browsing session is long; a
+            saturated accent would fatigue.</li>
+        <li>Only <code>#4E8A6B</code> and <code>#E4EFE7</code> ever appear on a screen.
+            Everything else is ink, white or muted grey. That's what makes it read as calm.</li>
+        <li>Dark green <code>#2F5344</code> on off-white passes WCAG AA for body text and
+            buttons. No contrast compromises.</li>
+      </ul>
+
+      <h2>Where it needs care</h2>
+      <ul>
+        <li>Green drifts toward <em>institutional / healthcare</em> if borders get heavier than
+            <code>#D9E5DB</code>. Keep borders hairline.</li>
+        <li>Avoid the "wellness app" chord — no mint gradients, no leaf motifs, no rounded
+            blob shapes.</li>
+        <li>Gold was the traditional accent here; I dropped it. Adding brass later is easy if
+            you want more gravity for the Marriage tab specifically.</li>
+      </ul>
+
+      <h2>Locked state — the thing you asked for in 10.6</h2>
+      <div class="locked">
+        Home renders in this muted greyscale treatment for anyone without a centre verification.
+        Cards stay visible so the value is obvious, but buttons are inert and content is
+        low-contrast. Unlocking is a single transition, which is what you demo.
+      </div>
+
+      <h2>Next</h2>
+      <ul>
+        <li>Approve, adjust, or say "one shade warmer / cooler" — palette is cheap to change now, expensive after 11 screens exist.</li>
+      </ul>
+
+    </div>
+  </div>
+</div>
+</body>
+</html>

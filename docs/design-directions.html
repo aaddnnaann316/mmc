@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MMC — Design direction comparison</title>
+<style>
+  :root { --gap: 20px; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 32px;
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    background: #EDEDED; color: #111;
+  }
+  h1.page { font-size: 20px; margin: 0 0 4px; letter-spacing: -0.01em; }
+  p.page { margin: 0 0 28px; font-size: 13px; color: #555; max-width: 70ch; }
+  .cols { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--gap); align-items: start; }
+  @media (max-width: 980px) { .cols { grid-template-columns: 1fr; } }
+
+  .col { border-radius: 8px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,.18), 0 8px 24px rgba(0,0,0,.08); }
+  .label {
+    font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase;
+    padding: 10px 16px; background: #111; color: #fff;
+  }
+  .stage { padding: 28px 22px 30px; }
+
+  /* ---------- shared structural styles (same layout, different skin) ---------- */
+  .swatches { display: flex; gap: 6px; margin-bottom: 22px; }
+  .sw { flex: 1; height: 54px; border-radius: 6px; display: flex; align-items: flex-end;
+        padding: 5px; font-size: 8px; font-family: ui-monospace, Menlo, monospace; }
+  .size { font-size: 8px; opacity: .8; letter-spacing: .02em; }
+
+  .typerow { margin-bottom: 22px; }
+  .h1 { font-size: 26px; line-height: 1.15; margin: 0 0 8px; }
+  .body { font-size: 13.5px; line-height: 1.55; margin: 0 0 8px; }
+  .cap { font-size: 10.5px; letter-spacing: .09em; text-transform: uppercase; margin: 0; }
+
+  .card { border-radius: 14px; padding: 16px; margin-bottom: 12px; }
+  .datechip { display: inline-block; font-size: 10px; font-weight: 700; letter-spacing: .08em;
+              text-transform: uppercase; padding: 4px 9px; border-radius: 999px; margin-bottom: 10px; }
+  .cardtitle { font-size: 16px; margin: 0 0 4px; line-height: 1.3; }
+  .cardmeta { font-size: 11.5px; margin: 0; }
+
+  .person { display: flex; align-items: center; gap: 11px; padding: 12px 14px; border-radius: 14px; margin-bottom: 12px; }
+  .avatar { width: 38px; height: 38px; border-radius: 50%; display: flex; align-items: center;
+            justify-content: center; font-size: 13px; font-weight: 700; flex: none; }
+  .pname { font-size: 13.5px; font-weight: 600; margin: 0 0 2px; }
+  .pmeta { font-size: 11px; margin: 0; }
+
+  .btn { display: block; width: 100%; padding: 13px; border: none; border-radius: 11px;
+         font-size: 13.5px; font-weight: 600; cursor: pointer; margin-bottom: 9px; }
+  .btn-ghost { display: block; width: 100%; padding: 12px; border-radius: 11px;
+               font-size: 13px; font-weight: 600; cursor: pointer; background: transparent; }
+
+  .note { font-size: 11px; line-height: 1.5; margin-top: 18px; padding-top: 14px; }
+
+  /* ---------- A: Quiet Premium ---------- */
+  .a .stage { background: #FBF8F3; }
+  .a .h1 { font-family: Georgia, "Iowan Old Style", "Times New Roman", serif; color: #1F2A44; }
+  .a .body { color: #3D4152; }
+  .a .cap { color: #A9803F; font-weight: 700; }
+  .a .card { background: #fff; border: 1px solid #E8E1D5; }
+  .a .cardtitle { font-family: Georgia, "Iowan Old Style", serif; color: #1F2A44; }
+  .a .cardmeta { color: #6B6B6B; }
+  .a .datechip { background: #F3EADB; color: #7A5A24; }
+  .a .person { background: #fff; border: 1px solid #E8E1D5; }
+  .a .avatar { background: #1F2A44; color: #FBF8F3; font-family: Georgia, serif; }
+  .a .pname { color: #1F2A44; }
+  .a .pmeta { color: #6B6B6B; }
+  .a .btn { background: #1F2A44; color: #FBF8F3; }
+  .a .btn-ghost { border: 1px solid #CFC5B4; color: #1F2A44; }
+  .a .note { border-top: 1px solid #E8E1D5; color: #6B6B6B; }
+
+  /* ---------- B: Modern Warm ---------- */
+  .b .stage { background: #F6EFE7; }
+  .b .h1 { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: #1E1B18; letter-spacing: -0.025em; font-weight: 700; }
+  .b .body { color: #4A443E; }
+  .b .cap { color: #B4553A; font-weight: 700; }
+  .b .card { background: #FFFDFB; border: 1px solid #EADFD2; }
+  .b .cardtitle { color: #1E1B18; font-weight: 700; letter-spacing: -0.01em; }
+  .b .cardmeta { color: #7A6F66; }
+  .b .datechip { background: #F6E3D9; color: #8E3F28; }
+  .b .person { background: #FFFDFB; border: 1px solid #EADFD2; }
+  .b .avatar { background: #B4553A; color: #fff; }
+  .b .pname { color: #1E1B18; }
+  .b .pmeta { color: #7A6F66; }
+  .b .btn { background: #B4553A; color: #fff; }
+  .b .btn-ghost { border: 1px solid #D8C4B4; color: #1E1B18; }
+  .b .note { border-top: 1px solid #EADFD2; color: #7A6F66; }
+
+  /* ---------- C: Heritage ---------- */
+  .c .stage { background: #F7F1E3; }
+  .c .h1 { font-family: Georgia, "Palatino Linotype", "Book Antiqua", serif; color: #17352B; }
+  .c .body { font-family: Georgia, "Palatino Linotype", serif; color: #3A4A40; }
+  .c .cap { color: #A8871C; font-weight: 700; }
+  .c .card { background: #FFFDF7; border: 1px solid #E4DAC2; border-top: 3px solid #C9A227; }
+  .c .cardtitle { font-family: Georgia, "Palatino Linotype", serif; color: #17352B; }
+  .c .cardmeta { color: #6E6A5E; }
+  .c .datechip { background: #F0E6C8; color: #7A6410; font-family: Georgia, serif; }
+  .c .person { background: #FFFDF7; border: 1px solid #E4DAC2; }
+  .c .avatar { background: #17352B; color: #F7F1E3; font-family: Georgia, serif; }
+  .c .pname { color: #17352B; font-family: Georgia, serif; }
+  .c .pmeta { color: #6E6A5E; }
+  .c .btn { background: #17352B; color: #F7F1E3; font-family: Georgia, serif; }
+  .c .btn-ghost { border: 1px solid #CFC09A; color: #17352B; font-family: Georgia, serif; }
+  .c .note { border-top: 1px solid #E4DAC2; color: #6E6A5E; }
+</style>
+</head>
+<body>
+
+<h1 class="page">MMC — three design directions, same content</h1>
+<p class="page">
+  Identical layout, copy and components in all three columns. Only colour, type and
+  surface treatment change. This is what "same app, different skin" looks like — pick
+  the one that feels right for a serious matrimonial product aimed at families.
+</p>
+
+<div class="cols">
+
+  <!-- ============ A ============ -->
+  <div class="col a">
+    <div class="label">A — Quiet Premium</div>
+    <div class="stage">
+
+      <div class="swatches">
+        <div class="sw" style="background:#1F2A44;color:#AEB6C8"><span class="size">1F2A44</span></div>
+        <div class="sw" style="background:#FBF8F3;color:#8A8272;border:1px solid #E0D8CA"><span class="size">FBF8F3</span></div>
+        <div class="sw" style="background:#A9803F;color:#F4E8D2"><span class="size">A9803F</span></div>
+        <div class="sw" style="background:#6B6B6B;color:#EAEAEA"><span class="size">6B6B6B</span></div>
+        <div class="sw" style="background:#1A1A1A;color:#B5B5B5"><span class="size">1A1A1A</span></div>
+      </div>
+
+      <div class="typerow">
+        <p class="cap">Community · 34 members</p>
+        <h2 class="h1">An evening of<br>classical music</h2>
+        <p class="body">Join members of the Riverside Centre for a recital followed by
+          tea. Seating is limited to forty guests.</p>
+      </div>
+
+      <div class="card">
+        <span class="datechip">Sat 14 Dec · 6:30 PM</span>
+        <h3 class="cardtitle">Winter Recital &amp; Tea</h3>
+        <p class="cardmeta">Riverside Community Centre · 12 seats left</p>
+      </div>
+
+      <div class="person">
+        <div class="avatar">AK</div>
+        <div>
+          <p class="pname">Anjali K.</p>
+          <p class="pmeta">Vouched · Riverside Centre · 2 mutual</p>
+        </div>
+      </div>
+
+      <button class="btn">Express interest</button>
+      <button class="btn-ghost">View full profile</button>
+
+      <p class="note">Reads as discreet and adult. The serif carries the "this is
+        serious" signal; brass is used sparingly, only for labels.</p>
+    </div>
+  </div>
+
+  <!-- ============ B ============ -->
+  <div class="col b">
+    <div class="label">B — Modern Warm</div>
+    <div class="stage">
+
+      <div class="swatches">
+        <div class="sw" style="background:#B4553A;color:#FBE4DA"><span class="size">B4553A</span></div>
+        <div class="sw" style="background:#F6EFE7;color:#9A8E82;border:1px solid #E6DACC"><span class="size">F6EFE7</span></div>
+        <div class="sw" style="background:#1E1B18;color:#BDB7B1"><span class="size">1E1B18</span></div>
+        <div class="sw" style="background:#7A6F66;color:#EDE8E3"><span class="size">7A6F66</span></div>
+        <div class="sw" style="background:#E8C87A;color:#6B5418"><span class="size">E8C87A</span></div>
+      </div>
+
+      <div class="typerow">
+        <p class="cap">Community · 34 members</p>
+        <h2 class="h1">An evening of<br>classical music</h2>
+        <p class="body">Join members of the Riverside Centre for a recital followed by
+          tea. Seating is limited to forty guests.</p>
+      </div>
+
+      <div class="card">
+        <span class="datechip">Sat 14 Dec · 6:30 PM</span>
+        <h3 class="cardtitle">Winter Recital &amp; Tea</h3>
+        <p class="cardmeta">Riverside Community Centre · 12 seats left</p>
+      </div>
+
+      <div class="person">
+        <div class="avatar">AK</div>
+        <div>
+          <p class="pname">Anjali K.</p>
+          <p class="pmeta">Vouched · Riverside Centre · 2 mutual</p>
+        </div>
+      </div>
+
+      <button class="btn">Express interest</button>
+      <button class="btn-ghost">View full profile</button>
+
+      <p class="note">Warmer and younger. Terracotta feels human, less institutional.
+        Risk: sits closer to a dating app than a matrimonial one.</p>
+    </div>
+  </div>
+
+  <!-- ============ C ============ -->
+  <div class="col c">
+    <div class="label">C — Heritage</div>
+    <div class="stage">
+
+      <div class="swatches">
+        <div class="sw" style="background:#17352B;color:#AFC0B6"><span class="size">17352B</span></div>
+        <div class="sw" style="background:#F7F1E3;color:#9C937C;border:1px solid #E0D6BE"><span class="size">F7F1E3</span></div>
+        <div class="sw" style="background:#C9A227;color:#5C4A0E"><span class="size">C9A227</span></div>
+        <div class="sw" style="background:#6E6A5E;color:#E8E5DC"><span class="size">6E6A5E</span></div>
+        <div class="sw" style="background:#1B1B1B;color:#B8B8B8"><span class="size">1B1B1B</span></div>
+      </div>
+
+      <div class="typerow">
+        <p class="cap">Community · 34 members</p>
+        <h2 class="h1">An evening of<br>classical music</h2>
+        <p class="body">Join members of the Riverside Centre for a recital followed by
+          tea. Seating is limited to forty guests.</p>
+      </div>
+
+      <div class="card">
+        <span class="datechip">Sat 14 Dec · 6:30 PM</span>
+        <h3 class="cardtitle">Winter Recital &amp; Tea</h3>
+        <p class="cardmeta">Riverside Community Centre · 12 seats left</p>
+      </div>
+
+      <div class="person">
+        <div class="avatar">AK</div>
+        <div>
+          <p class="pname">Anjali K.</p>
+          <p class="pmeta">Vouched · Riverside Centre · 2 mutual</p>
+        </div>
+      </div>
+
+      <button class="btn">Express interest</button>
+      <button class="btn-ghost">View full profile</button>
+
+      <p class="note">Rooted and traditional. Green + gold reads as community heritage.
+        Risk: can look dated, and gold is the matrimonial cliché to watch for.</p>
+    </div>
+  </div>
+
+</div>
+
+</body>
+</html>

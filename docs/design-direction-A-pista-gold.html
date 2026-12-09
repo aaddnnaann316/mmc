@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MMC — Direction A, pista + gold</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 36px 24px 64px;
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    background: #EDEFE6; color: #2F3A2E;
+  }
+  .wrap { max-width: 1100px; margin: 0 auto; }
+  h1.title { font-family: Georgia, "Iowan Old Style", "Times New Roman", serif;
+             font-size: 22px; color: #2F3A2E; margin: 0 0 6px; }
+  p.sub { margin: 0 0 12px; font-size: 13px; color: #66715C; max-width: 70ch; line-height: 1.6; }
+  .hrule { height: 1px; background: #D6C083; width: 120px; margin: 0 0 30px; }
+
+  .swatches { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 36px; }
+  .sw { width: 128px; height: 66px; border-radius: 6px; padding: 6px 8px;
+        display: flex; flex-direction: column; justify-content: flex-end;
+        font-family: ui-monospace, Menlo, monospace; font-size: 9px; line-height: 1.45; }
+  .gruop { display: flex; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; }
+
+  .row { display: grid; grid-template-columns: 350px 1fr; gap: 36px; align-items: start; }
+  @media (max-width: 880px) { .row { grid-template-columns: 1fr; } }
+
+  /* ---- phone ---- */
+  .phone {
+    width: 350px; border-radius: 36px; background: #FAFBF4;
+    border: 8px solid #2F3A2E; overflow: hidden;
+    box-shadow: 0 26px 54px rgba(47,58,46,.20);
+  }
+  .statusbar { height: 30px; display: flex; align-items: center; justify-content: space-between;
+               padding: 0 18px; font-size: 10px; color: #7A8570; }
+  .screen { padding: 4px 18px 0; }
+
+  .eyebrow { font-family: Georgia, serif; font-size: 9.5px; letter-spacing: .2em;
+             text-transform: uppercase; color: #9A7B2F; margin: 12px 0 5px; }
+  .greet { font-family: Georgia, "Iowan Old Style", serif; font-size: 26px; line-height: 1.18;
+           color: #2F3A2E; margin: 0 0 4px; letter-spacing: -0.01em; }
+  .subgreet { font-size: 12px; color: #6E7A63; margin: 0 0 16px; }
+  .goldrule { height: 1px; background: #D6C083; margin: 0 0 16px; }
+
+  .centrecard { position: relative; background: #fff; border: 1px solid #DDE5C9;
+                border-radius: 15px; padding: 15px 14px 13px; margin-bottom: 13px; }
+  .centrecard::before {
+    content: ""; position: absolute; top: 0; left: 14px; right: 14px; height: 2px;
+    background: linear-gradient(90deg, #D6C083, #EBDCB4);
+  }
+  .centrecard .lbl { font-family: Georgia, serif; font-size: 9px; letter-spacing: .18em;
+                     text-transform: uppercase; color: #9A7B2F; margin: 0 0 6px; }
+  .centrecard .nm { font-family: Georgia, serif; font-size: 15.5px; color: #2F3A2E; margin: 0 0 3px; }
+  .centrecard .mt { font-size: 11px; color: #6E7A63; margin: 0; }
+  .badge { display: inline-block; font-family: Georgia, serif; font-size: 8.5px; font-weight: 700;
+           letter-spacing: .16em; text-transform: uppercase; background: #F8F2DE;
+           color: #8A6C22; border: 1px solid #DCC78C;
+           padding: 4px 9px; border-radius: 999px; margin-top: 11px; }
+
+  .sect { display: flex; align-items: center; gap: 10px; margin: 20px 0 11px; }
+  .sect span { font-family: Georgia, serif; font-size: 12.5px; color: #2F3A2E; letter-spacing: .02em; }
+  .sect i { flex: 1; height: 1px; background: #E1E8CF; display: block; }
+
+  .evcard { background: #fff; border: 1px solid #DDE5C9; border-radius: 15px;
+            padding: 14px 14px 13px; margin-bottom: 10px; }
+  .chip { display: inline-block; font-family: Georgia, serif; font-size: 8.5px; font-weight: 700;
+          letter-spacing: .14em; text-transform: uppercase; background: #E9F0DA;
+          color: #5A7048; border: 1px solid #D3E0BC;
+          padding: 3px 8px; border-radius: 999px; margin-bottom: 8px; }
+  .evtitle { font-family: Georgia, serif; font-size: 15px; color: #2F3A2E; margin: 0 0 3px; line-height: 1.3; }
+  .evmeta { font-size: 11px; color: #6E7A63; margin: 0; }
+
+  .btn { display: block; width: 100%; padding: 13px; border: none; border-radius: 11px;
+         background: #3E6448; color: #F7FAF0; font-size: 13px; font-weight: 600;
+         font-family: system-ui, sans-serif; margin: 16px 0 9px;
+         box-shadow: 0 2px 0 #C9B46E; }
+  .btng { display: block; width: 100%; padding: 12px; border-radius: 11px;
+          background: transparent; border: 1px solid #D6C083; color: #8A6C22;
+          font-family: Georgia, serif; font-size: 12.5px; letter-spacing: .04em; }
+
+  .tabbar { display: flex; border-top: 1px solid #DDE5C9; background: #fff; margin-top: 20px; }
+  .tab { flex: 1; text-align: center; padding: 12px 0 8px; font-family: Georgia, serif;
+         font-size: 10px; letter-spacing: .08em; color: #99A48D; text-transform: uppercase; }
+  .tab.on { color: #2F3A2E; }
+  .tab .bar { display: block; width: 22px; height: 2px; background: #D6C083; margin: 7px auto 0; }
+
+  /* ---- notes ---- */
+  .notes h2 { font-family: Georgia, serif; font-size: 15px; color: #2F3A2E;
+              margin: 0 0 10px; }
+  .notes h2:not(:first-child) { margin-top: 28px; }
+  .notes ul { margin: 0; padding-left: 18px; font-size: 12.5px; line-height: 1.75; color: #3D4A38; }
+  .notes li { margin-bottom: 7px; }
+  .notes code { font-family: ui-monospace, Menlo, monospace; font-size: 11px;
+                background: #E9EFDC; padding: 1px 5px; border-radius: 4px; color: #4E6440; }
+  .yes, .no { padding: 13px 15px; border-radius: 12px; font-size: 12px; line-height: 1.65; margin-bottom: 9px; }
+  .yes { background: #F8F5E8; border-left: 3px solid #C9AE64; }
+  .no { background: #EEF2E6; border-left: 3px solid #9DAF91; }
+  .locked { margin-top: 4px; padding: 15px; border-radius: 13px; background: #EDF0E5;
+            border: 1px dashed #C7D2B8; font-size: 11.5px; color: #7C8871; line-height: 1.65; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <h1 class="title">Direction A — pista pastel with gold</h1>
+  <p class="sub">
+    Lighter pistachio base, gold carried as hairlines, small-caps labels and outlines
+    rather than as fills. Gold never becomes a background, which is what keeps it classy
+    instead of gaudy.
+  </p>
+  <div class="hrule"></div>
+
+  <div class="gruop">
+    <div class="sw" style="background:#2F3A2E;color:#CBd6C2"><span>ink</span><span>#2F3A2E</span></div>
+    <div class="sw" style="background:#3E6448;color:#D2E2CE"><span>primary</span><span>#3E6448</span></div>
+    <div class="sw" style="background:#FAFBF4;color:#8C977F;border:1px solid #DDE5C9"><span>surface</span><span>#FAFBF4</span></div>
+    <div class="sw" style="background:#E9F0DA;color:#5A7048"><span>pista wash</span><span>#E9F0DA</span></div>
+    <div class="sw" style="background:#DDE5C9;color:#5A7048"><span>border</span><span>#DDE5C9</span></div>
+    <div class="sw" style="background:#6E7A63;color:#EAF0E2"><span>muted</span><span>#6E7A63</span></div>
+  </div>
+  <div class="gruop">
+    <div class="sw" style="background:#D6C083;color:#5A4709"><span>gold hairline</span><span>#D6C083</span></div>
+    <div class="sw" style="background:#C9AE64;color:#403105"><span>gold mid</span><span>#C9AE64</span></div>
+    <div class="sw" style="background:#9A7B2F;color:#F0E4C2"><span>gold text</span><span>#9A7B2F</span></div>
+    <div class="sw" style="background:#F8F2DE;color:#8A6C22;border:1px solid #DCC78C"><span>gold wash</span><span>#F8F2DE</span></div>
+  </div>
+
+  <div class="row">
+
+    <div class="phone">
+      <div class="statusbar"><span>9:41</span><span>◍ ⋯ ▮</span></div>
+      <div class="screen">
+
+        <p class="eyebrow">Riverside Community Centre</p>
+        <h2 class="greet">Good evening,<br>Anjali</h2>
+        <p class="subgreet">Three events this week</p>
+        <div class="goldrule"></div>
+
+        <div class="centrecard">
+          <p class="lbl">Your centre</p>
+          <p class="nm">Riverside Community Centre</p>
+          <p class="mt">Jersey City · 412 members</p>
+          <span class="badge">Verified</span>
+        </div>
+
+        <div class="sect"><span>Next 7 days</span><i></i></div>
+
+        <div class="evcard">
+          <span class="chip">Sat · 6:30 PM</span>
+          <p class="evtitle">Winter Recital &amp; Tea</p>
+          <p class="evmeta">12 seats left · Main hall</p>
+        </div>
+
+        <div class="evcard">
+          <span class="chip">Sun · 11:00 AM</span>
+          <p class="evtitle">Hindi Conversational Circle</p>
+          <p class="evmeta">8 seats left · Room 2</p>
+        </div>
+
+        <button class="btn">View all events</button>
+        <button class="btng">Find a centre near me</button>
+
+        <div class="tabbar">
+          <div class="tab on">Home<span class="bar"></span></div>
+          <div class="tab">Marriage<span class="bar" style="background:transparent"></span></div>
+          <div class="tab">Events<span class="bar" style="background:transparent"></span></div>
+        </div>
+
+      </div>
+    </div>
+
+    <div class="notes">
+
+      <h2>Palette logic</h2>
+      <ul>
+        <li><strong>Pista is the ground, not the accent.</strong> <code>#FAFBF4</code> base,
+            <code>#E9F0DA</code> for soft fills. Lighter than the last pass, and warmer.</li>
+        <li><strong>Gold does three jobs only:</strong> a 1px rule under the greeting, a 2px
+            top edge on the centre card, and outline/label colour. Never a panel background.</li>
+        <li><strong>Deep green <code>#3E6448</code> stays the action colour.</strong> Gold on a
+            button would fail contrast at body size.</li>
+        <li><code>#9A7B2F</code> is the only gold allowed for text — anything lighter
+            (<code>#D6C083</code>) is for lines and borders, never letters.</li>
+      </ul>
+
+      <h2>Gold usage rules</h2>
+      <div class="yes">
+        <strong>Do:</strong> hairlines and 1px rules · small-caps labels in gold · badge and
+        secondary-button outlines · a 2px accent edge · active-tab underline · icon strokes
+      </div>
+      <div class="no">
+        <strong>Don't:</strong> gold gradients · gold buttons with white text · gold used on
+        more than one element per screen · gold on cards that also have shadows
+      </div>
+
+      <h2>Why it reads classy</h2>
+      <ul>
+        <li>Gold in <em>strokes</em> mimics stationery and invitations — the visual language of
+            formal occasions. Gold in <em>fills</em> mimics a template.</li>
+        <li>Serif + gold + generous white space is the wedding-invitation formula. It lands as
+            considered rather than decorative.</li>
+        <li>The restraint itself is the signal. One gold rule per screen reads expensive;
+            four gold elements reads cheap.</li>
+      </ul>
+
+      <h2>Locked state (your 10.6)</h2>
+      <div class="locked">
+        Gold is suppressed entirely when unverified — gold implies status. Muted pista
+        greys, cards visible but inert, no accent lines. Earning the gold <em>is</em> the
+        unlock moment, which gives the transition something to say.
+      </div>
+
+    </div>
+  </div>
+</div>
+</body>
+</html>

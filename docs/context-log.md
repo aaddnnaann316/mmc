@@ -13,6 +13,92 @@ holds the *trail*.
 
 ## Entries
 
+### 2026-12-09 — Session 2: Phase 0 flow, design direction, and the vouch model
+
+**Context.** Second working session. Started from "where were we", ended with a
+decision-complete Phase 0 specification. Focus shifted from architecture to the actual
+user journey, the visual language, and the trust model that the product turns on.
+
+**What changed.** The session produced two artifacts that did not exist before: a design
+system (pista + gold) and a screen-by-screen specification. It also hardened the vouch
+model into a vocabulary that can be enforced in code.
+
+#### Decisions
+
+| ID | Decision | Rationale | Made by |
+|---|---|---|---|
+| **D12** | **Design direction A — Quiet Premium, pista pastel + gold** | Serif headings carry the seriousness the category needs. Green warms it without drifting to dating-app territory. Gold as *stroke only* reads as stationery, not decoration | Founder |
+| **D13** | **Centre discovery: search + nearby + code on one screen**, plus "my centre isn't listed" | All three routes converge on one join action, so they cost one component. Search alone fails on ambiguous names ("Riverside" exists forty times in the US) | Founder |
+| **D14** | **Join = request; the centre always decides** | Consistent with C3. No automatic access by any route | Founder |
+| **D15** | **Pending home is semi-useful**: events live and RSVP-able, exactly two member cards frosted, partial blur only | The 24-hour wait is the highest-abandonment moment. Full-screen blur reads as error or paywall and fails contrast checks. Giving users something to do converts a dead wait into a warm-up | Founder, on recommendation |
+| **D16** | **One home centre + any away centres; every centre requires its own vouch** | No free pass: trust does not transfer between communities. Promotion to home centre is **earned** (prompted by activity), never self-selected | Founder |
+| **D17** | **Gold splash on vouch**, ~1.8s, skippable, no confetti | Gold is suppressed entirely in locked states, so earning it becomes the transition's payload | Founder |
+| **D18** | **Vocabulary: members "endorse", centres "vouch"** | Two concepts were being conflated in conversation. Endorsement is evidence; vouch is authority. Fixing the words prevents a policy bug later | Founder, on recommendation |
+| **D19** | **Endorse rules:** graduated allowance (3 / 10 / unlimited), 7-day expiry, silent decline, rights lost after 2 rejections or 1 report, blocked users excluded | Fixed caps fail for legitimate social connectors (a graduate inviting their class) while unlimited invites burn sending-domain reputation — which breaks magic-link email for *everyone*. A reputation-based throttle self-corrects | Founder, on recommendation |
+| **D20** | **Vendors live inside Events**; a vendor is a **membership with role `vendor`**, vouched by the centre | Reuses the vouch machinery rather than building a parallel entity. No separate tab for a capability nobody has asked for yet | Founder |
+| **D21** | **A vendor may never contact a member** — no DMs, no push, no contact details | In a matrimony app, contact lists are the crown jewels. Any vendor able to extract them has a shortcut to the members vetting exists to protect. Also moves vendor marketing compliance onto the platform | Founder |
+| **D22** | **Subscription: pay-once, 30/60/90/180 days** | Marriage search is burst activity, not a permanent utility. Auto-renew on that pattern mostly generates refund pressure and adds Apple renewal-compliance surface | Founder |
+| **D23** | **Centre schedule times: centre-provided first, computed fallback labelled "estimated"** | Prayer times are not decorative — a subtly wrong time costs the centre's trust in everything else. Generic `kind` labels (prayer/aarti/service) keep it multi-faith | Founder |
+| **D24** | **Universal keyword search** across events, vendors and centres | One box, grouped results | Founder |
+| **D25** | **Mock auth issuing a real-shaped JWT** with `tier` and `role` claims, stored in secure store | Keeps the demo offline while making every gate real code. Lets the two-tier access model be *demonstrated* rather than described | Founder |
+| **D26** | **Mobile only.** No web admin in Phase 0; centre staff screens deferred to Phase 1 | Everything mobile for launch. Web dashboard is a Phase 2 concern (bulk CSV import on a phone will hurt at ~50 centres) | Founder |
+
+#### Findings
+
+- **A blurred screen is an error state, not an invitation.** It reads as "something
+  broke" or "pay to unlock", and it fails accessibility. Partial disclosure invites;
+  a wall repels. Blur two cards, never the page.
+- **The 24-hour approval wait is the abandonment cliff.** Whatever happens during it
+  decides retention. Public events at that centre are the cheapest thing to offer.
+- **"24hrs" is a promise volunteers may not keep.** Copy must say *"usually replies
+  within a day"* and show a live timestamp instead of a deadline.
+- **Unlimited invitations damage deliverability, not just inboxes.** A mass-invite that
+  gets marked spam burns the sending domain, which breaks magic-link sign-in for every
+  user. The throttle exists to protect auth, not to police members.
+- **Zero tenure on endorsements enables laundering.** Vouch-today → invite-alt-accounts
+  -tomorrow is the standard pattern. Fix: don't gate, **inform** — staff already see the
+  endorser's tenure, so a two-day-old vouching member carries visible weight of zero.
+- **Vendor access to member contact details is the sharpest edge in the product.**
+  A "photographer" who can reach 400 members knows who is marrying whom and when.
+- **2FA is the wrong metaphor** for mutual consent. Two-sided consent and two-factor
+  authentication are different problems; the words must not merge in the spec.
+- **Gold reads expensive only when scarce.** One accent per screen is classy; four is a
+  template. Suppressing gold while locked gives the unlock something to say.
+
+#### Parked
+
+| Item | Reason |
+|---|---|
+| Hardening of endorsement data-retention (30-day deletion) and one-click unsubscribe | Privacy/legal work, not needed for the demo. Explicitly deferred by founder |
+| Vendor dashboard, "seeking vendors" shortlists, vendor-proposed events | Phase 2; needs a real supply side |
+| Vendor subscription or per-event fees | Second revenue stream; joins the payments discussion |
+| Subscription prices | Needs the payments session |
+| Video intro on Welcome | Replaced with three static panels: no assets, no captions, no size cost |
+| Web admin dashboard | Mobile-only for launch; revisit at ~50 centres |
+
+#### Open questions
+
+1. What does **MMC** stand for? Still a placeholder in all copy.
+2. Subscription price points for 30 / 60 / 90 / 180 days.
+3. Vendor category taxonomy (Phase 2).
+
+#### Artifacts produced
+
+- `docs/design-directions.html` — three-way comparison (A/B/C)
+- `docs/design-direction-A-green.html` — first green pass
+- `docs/design-direction-A-pista-gold.html` — approved direction
+- `docs/mock-pending-home.html` — pending home, recommended vs rejected
+- `docs/spec-phase0.md` — full build specification
+
+#### Next steps
+
+1. Answer the MMC naming question (copy only; does not block the scaffold).
+2. Scaffold: monorepo, Expo + expo-router, tokens, 10 primitives.
+3. Build the 11 screens in the order set out in `spec-phase0.md` §12.
+4. Schedule the payments session before Phase 3.
+
+---
+
 ### 2026-12-02 — Session 1: discovery, architecture, and scoping to a PoC
 
 **Context.** Greenfield repo `mmc` (a two-line README). One founder, building a
