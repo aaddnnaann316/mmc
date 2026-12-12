@@ -43,6 +43,8 @@ export type Vendor = {
   category: string;
   blurb: string;
   eventsServed: number;
+  /** Miles from the member's location. Demo values. */
+  distanceMiles: number;
 };
 
 export type EventItem = {
@@ -57,6 +59,8 @@ export type EventItem = {
   seatsLeft: number;
   vendorIds: string[];
   seekingVendors?: boolean;
+  /** Miles from the member's location. Demo values. */
+  distanceMiles: number;
 };
 
 export type ScheduleKind = 'prayer' | 'aarti' | 'service' | 'class' | 'other';

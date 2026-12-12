@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import * as SecureStore from 'expo-secure-store';
 import { useAuth } from '@/auth/AuthProvider';
 import { expressInterest, listMembers, listSubscriptionPlans } from '@/data';
 import type { Member, SubscriptionPlan } from '@/data/types';
@@ -15,8 +16,21 @@ import {
   Text,
   useToast,
 } from '@/components/ui';
-import { MemberRow } from '@/components/app/MemberRow';
+import { MemberRow, ActionBubble } from '@/components/app/MemberRow';
 import { SectionHead } from '@/components/app/SectionHead';
+import { StickyHeader } from '@/components/app/StickyHeader';
+
+const INTRO_KEY = 'mmc.marriageIntroSeen.v1';
+
+const BENEFITS = [
+  'Introductions curated by your mosque — a person, not an algorithm',
+  'Every profile is identity-checked and vouched by their mosque',
+  'Photos stay hidden until you both agree',
+  'No unsolicited messages, no free-text chat',
+  'Pay once for a fixed period — no auto-renewal',
+];
+
+type Decision = 'interest' | 'saved' | 'declined';
 
 export default function Marriage() {
   const { viewer } = useAuth();
@@ -27,7 +41,8 @@ export default function Marriage() {
   const [selected, setSelected] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [activated, setActivated] = useState(false);
-  const [interest, setInterest] = useState<Record<string, boolean>>({});
+  const [decisions, setDecisions] = useState<Record<string, Decision>>({});
+  const [introSeen, setIntroSeen] = useState<boolean | null>(null);
 
   const centreId = viewer?.centreId ?? null;
   const verified = viewer?.tier === 'primary';
@@ -48,19 +63,56 @@ export default function Marriage() {
     void load();
   }, [load]);
 
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      try {
+        const seen = await SecureStore.getItemAsync(INTRO_KEY);
+        if (active) setIntroSeen(seen === 'true');
+      } catch {
+        if (active) setIntroSeen(true);
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const dismissIntro = async () => {
+    setIntroSeen(true);
+    try {
+      await SecureStore.setItemAsync(INTRO_KEY, 'true');
+    } catch {
+      // Persisting is a nicety; failing must not block the screen.
+    }
+  };
+
   const activate = () => {
     if (!selected) return;
     setActivated(true);
     toast.show('Demo: no payment is taken. Access unlocked.');
   };
 
-  const onInterest = async (member: Member) => {
-    await expressInterest(member.id);
-    setInterest((current) => ({ ...current, [member.id]: true }));
-    toast.show(`Interest sent. ${member.displayName} will be asked to accept.`);
+  const decide = async (member: Member, decision: Decision) => {
+    setDecisions((current) => ({ ...current, [member.id]: decision }));
+
+    if (decision === 'interest') {
+      await expressInterest(member.id);
+      toast.show(`Interest sent. ${member.displayName} will be asked to accept.`);
+      return;
+    }
+
+    if (decision === 'saved') {
+      toast.show(`${member.displayName} saved. You can return to this later.`);
+      return;
+    }
+
+    toast.show(`${member.displayName} hidden. Your mosque is not told.`);
   };
 
-  if (loading) {
+  const visibleMembers = members.filter((member) => decisions[member.id] !== 'declined');
+
+  if (loading || introSeen === null) {
     return (
       <Screen>
         <Skeleton height={28} width={200} />
@@ -69,60 +121,134 @@ export default function Marriage() {
     );
   }
 
+  // First-run intro. Once per install, skippable, and never shown again.
+  if (!introSeen) {
+    return (
+      <Screen scroll={false}>
+        <ScrollView
+          contentContainerStyle={styles.introBody}
+          showsVerticalScrollIndicator={false}
+        >
+          <Text variant="label">Before you begin</Text>
+          <Text variant="display" style={styles.introTitle}>
+            Marriage
+          </Text>
+          <GoldRule width={64} style={styles.introRule} />
+
+          <Text variant="body" style={styles.introLead}>
+            A private introduction service for members of your mosque. Nothing here is
+            public, and nobody can message you without your consent.
+          </Text>
+
+          <View style={styles.benefits}>
+            {BENEFITS.map((benefit) => (
+              <View key={benefit} style={styles.benefitRow}>
+                <View style={styles.benefitAccent} />
+                <Text variant="body" style={styles.benefitText}>
+                  {benefit}
+                </Text>
+              </View>
+            ))}
+          </View>
+        </ScrollView>
+
+        <View style={styles.introActions}>
+          <Button label="Continue" onPress={() => void dismissIntro()} />
+          <Button
+            label="Skip"
+            variant="ghost"
+            onPress={() => void dismissIntro()}
+          />
+        </View>
+      </Screen>
+    );
+  }
+
   return (
-    <Screen>
-      <View style={styles.head}>
-        <Text variant="label">Serious introductions</Text>
-        <Text variant="display" style={styles.title}>
-          Marriage
-        </Text>
-        <GoldRule width={64} style={styles.rule} />
-        <Text variant="body" style={styles.intro}>
-          Verified members only, introduced by your centre. There is no swipe deck and
-          no algorithm — a person at the centre decides who might suit you.
-        </Text>
-      </View>
+    <Screen header={<StickyHeader text="Marriage" />}>
+      <Text variant="body" style={styles.intro}>
+        Verified members only, introduced by your mosque. There is no swipe deck and no
+        algorithm — a person at the mosque decides who might suit you.
+      </Text>
 
       {!verified ? (
         <Card muted style={styles.lockedCard}>
           <Badge label="Locked" tone="muted" />
           <Text variant="title" style={styles.lockedTitle}>
-            Verify with your centre first
+            Verify with your mosque first
           </Text>
           <Text variant="meta">
-            Marriage access opens once your centre has vouched for you. That is what
+            Marriage access opens once your mosque has vouched for you. That is what
             keeps this section to people the community actually knows.
           </Text>
         </Card>
       ) : activated ? (
         <>
-          <SectionHead title="Recommended by your centre" />
-          {members.length === 0 ? (
+          <SectionHead title="Recommended by your mosque" />
+          {visibleMembers.length === 0 ? (
             <EmptyState
               title="No introductions yet"
-              body="Your centre will suggest people once they know you better."
+              body="Your mosque will suggest people once they know you better."
             />
           ) : (
-            members.slice(0, 4).map((member) => (
-              <View key={member.id} style={styles.recommendation}>
-                <MemberRow
-                  member={member}
-                  matched={!!interest[member.id]}
-                  onPress={() => void onInterest(member)}
-                />
-                <Text variant="meta" style={styles.note}>
-                  “{member.curatorNote}”
-                </Text>
-              </View>
+            visibleMembers.map((member) => (
+              <MemberRow
+                key={member.id}
+                member={member}
+                actions={
+                  <>
+                    <ActionBubble
+                      icon={decisions[member.id] === 'interest' ? 'heart' : 'heart-outline'}
+                      label={
+                        decisions[member.id] === 'interest'
+                          ? `Interested in ${member.displayName}`
+                          : `Express interest in ${member.displayName}`
+                      }
+                      active={decisions[member.id] === 'interest'}
+                      onPress={() => void decide(member, 'interest')}
+                    />
+                    <ActionBubble
+                      icon={decisions[member.id] === 'saved' ? 'bookmark' : 'bookmark-outline'}
+                      label={
+                        decisions[member.id] === 'saved'
+                          ? `${member.displayName} saved`
+                          : `Save ${member.displayName} for later`
+                      }
+                      active={decisions[member.id] === 'saved'}
+                      onPress={() => void decide(member, 'saved')}
+                    />
+                    <ActionBubble
+                      icon="close"
+                      label={`Not interested in ${member.displayName}`}
+                      active={decisions[member.id] === 'declined'}
+                      onPress={() => void decide(member, 'declined')}
+                    />
+                  </>
+                }
+              />
             ))
           )}
           <Text variant="meta" style={styles.footnote}>
-            A note from the centre, not from us. Photos stay hidden until both of you
+            A note from the mosque, not from us. Photos stay hidden until both of you
             agree.
           </Text>
         </>
       ) : (
         <>
+          <SectionHead title="What this includes" />
+          <Card style={styles.includes}>
+            {BENEFITS.slice(0, 3).map((benefit, index) => (
+              <View
+                key={benefit}
+                style={[styles.includeRow, index < 2 && styles.includeRowDivider]}
+              >
+                <Text variant="body" style={styles.includeText}>
+                  {benefit}
+                </Text>
+              </View>
+            ))}
+          </Card>
+
           <SectionHead title="Choose access" />
           {plans.map((plan) => {
             const active = plan.id === selected;
@@ -148,7 +274,13 @@ export default function Marriage() {
                   </View>
                   <Text variant="title">{plan.priceLabel}</Text>
                 </View>
-                <View style={[styles.radio, active && styles.radioOn]} />
+                {active ? (
+                  <View style={styles.planCheck}>
+                    <Text variant="chip" color={colors.goldText}>
+                      Selected
+                    </Text>
+                  </View>
+                ) : null}
               </Pressable>
             );
           })}
@@ -170,12 +302,39 @@ export default function Marriage() {
 }
 
 const styles = StyleSheet.create({
-  head: { paddingTop: space.md },
-  title: { marginTop: space.sm },
-  rule: { marginTop: space.md },
   intro: { marginTop: space.lg },
+
+  introBody: { paddingTop: space.xxl, paddingBottom: space.xl },
+  introTitle: { marginTop: space.md, fontSize: 30, lineHeight: 34 },
+  introRule: { marginTop: space.lg },
+  introLead: { marginTop: space.lg },
+  benefits: { marginTop: space.xl, gap: space.lg },
+  benefitRow: { flexDirection: 'row', gap: space.md, alignItems: 'flex-start' },
+  benefitAccent: {
+    width: 18,
+    height: 2,
+    backgroundColor: colors.goldLine,
+    marginTop: 9,
+    flexShrink: 0,
+  },
+  benefitText: { flex: 1 },
+  introActions: {
+    gap: space.sm,
+    paddingBottom: space.lg,
+    paddingTop: space.md,
+  },
+
   lockedCard: { marginTop: space.xl, gap: space.sm },
   lockedTitle: { fontSize: 15 },
+
+  includes: { paddingVertical: space.sm },
+  includeRow: { paddingVertical: space.md },
+  includeRowDivider: {
+    borderBottomWidth: hairline,
+    borderBottomColor: colors.border,
+  },
+  includeText: { fontSize: 12.5 },
+
   plan: {
     borderWidth: hairline,
     borderColor: colors.border,
@@ -187,21 +346,9 @@ const styles = StyleSheet.create({
   planActive: { borderColor: colors.goldMid },
   planRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   planDays: { fontSize: 15 },
-  radio: {
-    position: 'absolute',
-    top: space.lg,
-    right: space.lg,
-    width: 16,
-    height: 16,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: colors.border,
-    opacity: 0.001,
-  },
-  radioOn: {},
+  planCheck: { position: 'absolute', right: space.lg, bottom: space.md },
   continue: { marginTop: space.sm },
   paymentNote: { marginTop: space.md, textAlign: 'center' },
-  recommendation: { marginBottom: space.md },
-  note: { fontStyle: 'italic', marginTop: -space.xs, marginLeft: space.xl },
+
   footnote: { marginTop: space.lg, textAlign: 'center', fontStyle: 'italic' },
 });

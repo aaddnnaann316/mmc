@@ -46,6 +46,12 @@ function displayNameFromEmail(email: string): string {
   return first.charAt(0).toUpperCase() + first.slice(1);
 }
 
+/**
+ * Demo persona. Phase 1 replaces this with the profile's chosen display name;
+ * the greeting should never depend on the shape of an email address.
+ */
+const DEMO_FIRST_NAME = 'Adam';
+
 function membershipsFromClaims(claims: Claims): Membership[] {
   return claims.centers.map((centre) => ({
     centreId: centre.id,
@@ -194,7 +200,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const { claims } = session;
     return {
       id: claims.sub,
-      firstName: displayNameFromEmail(claims.email),
+      firstName: DEMO_FIRST_NAME,
       email: claims.email,
       tier: claims.tier,
       centreId: claims.center_id,

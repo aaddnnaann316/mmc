@@ -1,5 +1,5 @@
 import { StyleSheet, View } from 'react-native';
-import { colors, space } from '@/design/tokens';
+import { space } from '@/design/tokens';
 import { Text } from './Text';
 import { Button } from './Button';
 

@@ -1,20 +1,20 @@
 # Phase 0 — Build Specification
 
-**Status:** Ready to build
-**Date:** 2026-12-09
+**Status:** Built and demo-ready
+**Last updated:** 2026-12-12
 **Companion docs:** `initialplan.md` (architecture), `context-log.md` (decision trail)
 
 ---
 
 ## 1. Scope
 
-**In:** 11 screens plus 4 sheets, mock data, mock auth, offline, Android + iOS.
+**In:** 11 screens, mock data, mock auth, offline, Android + iOS.
 
-**Out:** real backend, real auth, payments, calling, free-text messaging, admin web
-app, vendor dashboard, push notifications, centre staff screens.
+**Out:** real backend, real auth, payments, calling, free-text messaging, centre-staff
+screens, push notifications, real photography.
 
-**One rule that governs everything:** the demo must be *real code with fake data*.
-Only `src/data/` and `src/auth/` get replaced in Phase 1. Screens do not.
+**Governing rule:** real code with fake data. Only `src/data/` and `src/auth/` are
+replaced in Phase 1. Screens do not change.
 
 ---
 
@@ -22,25 +22,29 @@ Only `src/data/` and `src/auth/` get replaced in Phase 1. Screens do not.
 
 | # | Decision | Value |
 |---|---|---|
-| 1 | Design direction | A — Quiet Premium, pista pastel + gold |
-| 2 | Palette | ink `#2F3A2E`, primary `#3E6448`, surface `#FAFBF4`, pista `#E9F0DA`, border `#DDE5C9`, muted `#6E7A63`, gold line `#D6C083`, gold text `#9A7B2F` |
-| 3 | Typography | Georgia (serif) for headings, labels, chips; system sans for body and buttons |
-| 4 | Centre discovery | search (location-biased) + nearby list + code entry, on one screen |
-| 5 | Unlisted centre | "My centre isn't listed" → capture request (B2B lead) |
-| 6 | Join action | single action: *Request to join*; centre always decides |
-| 7 | Pending state | Home is semi-useful: events live, two member cards frosted |
-| 8 | Blur rule | partial only, never full-screen |
-| 9 | Centre model | one **home** centre + any **away** centres; every centre requires its own vouch |
-| 10 | Centre change | earned, not chosen — promotion prompt after activity |
-| 11 | Vouch moment | full-screen gold splash, ~1.8s, skippable |
-| 12 | Endorsement | member *endorses* (signal only); centre *vouches* (authority) |
-| 13 | Endorse allowance | 3 → 10 → unlimited (graduated), 7-day expiry, silent decline |
-| 14 | Vendors | inside Events; vendor is a membership role; **vendor may never contact a member** |
-| 15 | Subscription | pay-once, 30 / 60 / 90 / 180 days |
-| 16 | Schedule box | centre-provided times, computed fallback marked "estimated" |
-| 17 | Search | universal keyword search across events, vendors, centres |
-| 18 | Auth | mock module issuing a real-shaped JWT with `tier` and `role` claims |
-| 19 | Platform | mobile only — no web app in Phase 0 |
+| 1 | Design direction | Quiet Premium — pista pastel + emerald + gold |
+| 2 | Palette | ink `#2F3A2E`, primary `#0F5A3C`, surface `#FAFBF4`, pista `#E9F0DA`, border `#DDE5C9`, muted `#6E7A63`, gold line `#D6C083`, gold text `#9A7B2F`, gold wash `#F8F2DE` |
+| 3 | Typography | Georgia/serif for headings, labels, chips, dates; system sans for body and buttons |
+| 4 | Terminology | **Mosque**, not centre, throughout |
+| 5 | Chrome | One frozen header on every tab, one line, identical height |
+| 6 | Header right | Hijri date pill → calendar sheet |
+| 7 | Header left | Salaam on Home; tab title on Marriage and Events |
+| 8 | Header separation | 14px gradient fade. No border, no shadow |
+| 9 | Tabs | Icon-only: Ionicons home/calendar + custom two-ring Marriage glyph |
+| 10 | Mosque discovery | Search + nearby + code on one screen; "not listed" lead capture |
+| 11 | Join | Single action: *Request to join*; mosque always decides |
+| 12 | Pending state | Events live; exactly two member cards frosted |
+| 13 | Centre model | One home mosque + any away; every mosque vouches separately |
+| 14 | Vouch moment | Full-screen gold splash, ~1.8s, skippable |
+| 15 | Endorsement | Member *endorses* (signal); mosque *vouches* (authority) |
+| 16 | Vendors | Inside Events; mosque-vouched; **never contact members** |
+| 17 | Subscription | Pay-once, 30 / 60 / 90 / 180 days |
+| 18 | Prayer times | On the mosque card, centre-provided, computed fallback marked "estimated" |
+| 19 | Search | Universal across events, vendors, mosques |
+| 20 | Events layout | Carousel + mosque filter chips + grouped sections |
+| 21 | Card interaction | Tap expands in place; full page remains a separate route |
+| 22 | Auth | Mock module issuing a real-shaped JWT with `tier` and `role` |
+| 23 | Platform | Mobile only — no web app in Phase 0 |
 
 ---
 
@@ -49,372 +53,226 @@ Only `src/data/` and `src/auth/` get replaced in Phase 1. Screens do not.
 ```
 Colour
   ink           #2F3A2E   headings, primary text
-  primary       #3E6448   buttons only
+  body          #3D4A38
+  primary       #0F5A3C   buttons, active tab
+  primaryPressed #0B452E
   surface       #FAFBF4   app background
   card          #FFFFFF
-  pista-wash    #E9F0DA   chips, soft fills
-  border        #DDE5C9   hairline borders
-  muted         #6E7A63   secondary text
-  gold-line     #D6C083   1px rules, borders, card edge
-  gold-mid      #C9AE64   accents, chip borders
-  gold-text     #9A7B2F   small-caps labels only
-  gold-wash     #F8F2DE   badge fills
-  danger        #8A4B3A
-  locked-bg     #EDF0E5   locked surfaces
-  locked-text   #7C8871
+  pista         #E9F0DA   soft fills, current prayer
+  pistaDeep     #DDE5C9
+  border        #DDE5C9   hairlines
+  muted         #6E7A63
+  goldLine      #D6C083   1px rules, 2px card edge
+  goldMid       #C9AE64
+  goldText      #9A7B2F   small-caps labels only
+  goldWash      #F8F2DE   badges, next prayer, date pill
+  locked        #7C8871
+  lockedSurface #EDF0E5
 
 Typography
-  display   Georgia 26/30   greeting
-  title     Georgia 17/22   card titles
-  label     Georgia 9.5/14  uppercase, 0.2em tracking, gold-text
-  body      system 13.5/21
-  meta      system 11/16    muted
-  chip      Georgia 8.5/12  uppercase, 0.14em tracking
+  display   serif 26/30
+  title     serif 17/22
+  label     serif 9.5/14, uppercase, 0.2em tracking, goldText
+  chip      serif 8.5/12, uppercase, 0.14em tracking
+  body      sans 13.5/21
+  meta      sans 11/16
+  button    sans 13/18 semibold
 
-Spacing   4, 8, 12, 16, 24, 32, 48
-Radius    6 (chip), 12 (input), 15 (card), 999 (pill)
-Borders   1px hairline only. Gold: 1px rules, 2px card top edge only.
-Touch     minimum 44pt
+Spacing  4, 8, 12, 16, 24, 32, 48
+Radius   6 chip · 12 input · 15 card · 999 pill
+Borders  1px hairline. Gold: rules and card edge only, never a fill.
+Touch    minimum 44pt
 ```
 
-**Gold rules.** A stroke, never a fill. One gold element per screen region. Never gold
-text below 10pt. Gold is suppressed entirely in locked states — earning it is the
-unlock moment.
+**Gold rules.** A stroke, never a fill. One gold element per screen region. Suppressed
+entirely in locked states — earning it is the unlock moment.
 
 ---
 
-## 4. Navigation
+## 4. Navigation and chrome
 
 ```
 Root stack
-  ├── (auth)
-  │     welcome → auth → check-inbox → confirmed
-  └── (main)
-        tabs: Home · Marriage · Events
-        ├── join-centre        (pushed when no centre linked)
-        ├── event/[id]
-        ├── vendor/[id]        (sheet)
-        ├── schedule           (sheet — full day/week)
-        └── marriage-plans     (sheet — paywall mock)
+  index → gate
+  (auth)  welcome → sign-in → check-inbox → confirmed
+  (main)  tabs: Home · Marriage · Events
+  join-centre
+  event/[id]
 ```
 
-Tabs are visible only after a centre link exists. Before that, `join-centre` owns the
-screen.
+**Sticky header** (`StickyHeader`) — rendered outside the scroll view on every tab:
+
+```
+[ salaam or tab title ]              [ 1 Jumādá II 1448 ▾ ]
+──────────────────── 14px gradient fade ────────────────────
+```
+
+- One line, 15.5pt serif, `minHeight: 40`
+- Mosque name is **not** in the header — it lives in the "Your mosque" card
+- Date pill opens `HijriCalendar` sheet
+- Demo mapping is fixed; real conversion at launch
+
+**Tab bar** — 56pt + bottom inset, icon-only, active tint `primary`.
+The inset is added explicitly because Android draws its own navigation bar.
+
+**Screen** — `edges={['top','left','right']}` by default. A bottom inset inside the tab
+navigator duplicates the tab bar's own and produces a dead band.
 
 ---
 
 ## 5. Screens
 
 ### 5.1 Welcome
-Three full-bleed panels, swipeable, *Skip* top-right.
+Three panels, swipeable, *Skip* top-right.
 
-| Panel | Headline | Sub |
-|---|---|---|
-| 1 | Your community, in one place | Events, workshops and people you already know |
-| 2 | Verified, not open | Every member is vouched by a real centre |
-| 3 | Discreet by design | No documents, no photo sharing without consent |
+1. **Brand** — emblem, "Muslim Mosque Connect", gold rule, tagline. Name drop animates in over ~700ms.
+2. **Verified** — every member vouched by a real mosque.
+3. **Discreet** — no documents stored; photos by mutual consent.
 
-No video. Panels are static type on pista with one gold hairline.
-*Skip* and *Continue* both land on Auth.
-
-### 5.2 Auth (login = signup)
-Single screen. Email only.
-
-```
-[welcome back / join]        Georgia title
-Email address                input, 44pt
-[Continue]                   primary
-"We'll email you a link. No password to remember."
-```
-
-States: idle · invalid email (inline, on blur) · sending (button spinner, disabled) ·
-sent (push to check-inbox) · error (inline, retry).
-
-Validation: email shape only. No password field anywhere.
+### 5.2 Sign-in
+Email only. Login and signup are the same action. No password field anywhere.
+States: idle · invalid · sending · sent · error.
 
 ### 5.3 Check your inbox
-
-```
-Check your email               Georgia title
-We sent a link to              muted, email bolded
-a•••@gmail.com
-[Resend in 0:30]               disabled countdown → enabled
-[Change email]                 text button
-```
-
-Countdown is 30s. Resend resets it. *Change email* pops back to Auth with the value
-retained.
+Masked email, 30s resend countdown, *Use a different email*.
 
 ### 5.4 Email confirmed
-Transient, 1.2s, then auto-advance.
+Transient bubble, 1.2s, then auto-advance. Deliberately not the gold splash — that is
+reserved for the mosque's vouch.
 
-```
-✓  Email confirmed              Georgia, gold tick
-Next, find your centre
-```
+### 5.5 Join your mosque
+Search (location-biased) · nearby list · centre code sheet · "my mosque is not listed"
+lead capture. One primary action: *Request to join*.
+Demo codes: `RVR001`, `FRV002`.
 
-Bubble style — small centred card, no full screen. Then push to join-centre.
+### 5.6 Home — pending
+Header + status line. Mosque card in muted state. Awaiting-approval card with a live
+"requested N hours ago". Two events, fully interactive. Exactly two member cards
+frosted behind a gold *Locked* chip. Demo bar at the bottom for vouch/revoke.
 
-### 5.5 Join your centre
-The screen that resolves the gap in the original flow.
-
-```
-Which centre are you part of?
-[🔍 Search by name or city]        input
-── Near you ──                     section (gold rule)
-[ ] Riverside Community Centre
-    Jersey City · 412 members · 2.1 mi
-[ ] Fairview Cultural Association
-    Newark · 208 members · 6.4 mi
-── Or ──
-[Enter a centre code]              secondary button → sheet with 6-char input
-My centre isn't listed             text link → capture sheet
-```
-
-States: empty (no location permission) · list · searching (skeleton × 3) · no results
-(*"No match. Try a city, or enter a code."*) · selected (row highlights, footer button
-appears).
-
-Footer: **[Request to join]** — single action, sticky.
-
-*"My centre isn't listed"* sheet: centre name, city, your email (prefilled), Submit →
-toast *"Thanks — we'll reach out."* This is a B2B lead, logged.
-
-### 5.6 Pending home
-Semi-useful by design. Events live, members frosted.
-
-```
-Riverside Community Centre          label, gold
-Good evening, Anjali                display
-Request sent · usually answered within a day     meta
-
-[Awaiting approval              Change]
-[Requested 2 hours ago]
-
-── Happening this week ──
-[event card × 2 — fully interactive, RSVP enabled]
-
-── Members ──
-[member card × 2 — frosted, gold "Locked" chip]
-Unlocks when Riverside approves you     italic, centred
-```
-
-Rules:
-- Events are **fully functional** — tap, detail, RSVP. This is the retention hook during the wait.
-- Exactly **two** member cards, blurred at 4.5px, 55% opacity, non-interactive.
-- No gold anywhere except the lock chips and the centre label.
-- *Change* opens the centre switcher.
-
-### 5.7 Home (unlocked)
-Gold appears. This is the payoff screen.
-
-```
-Riverside Community Centre          label, gold
-Good evening, Anjali                display
-Three events this week              meta
-────────────────────────────────    gold hairline
-
-[Your centre card — 2px gold top edge]
-  Riverside Community Centre
-  Jersey City · 412 members
-  [Verified]  gold outline badge
-
-── Next 7 days ─────────────────
-[event card × 2]
-[View all events]        primary
-[Find a centre near me]  gold outline
-
-── Today at Riverside ──
-Fajr 5:42 · Dhuhr 12:15 · Asr 3:30     tappable → schedule sheet
-
-tabs: Home · Marriage · Events
-```
+### 5.7 Home — unlocked
+- **Your mosque** card: name, city, members, verified badge, **next prayer** with
+  time-until, five-prayer row (current in pista, next in gold). Tapping the prayer block
+  opens the full timings sheet.
+- **Today** — up to two events happening today
+- **Upcoming** — next three, with an *All events* link
+- **Members** — expandable cards with a heart bubble to express interest
 
 ### 5.8 Events
-```
-Events                              title
-[🔍 Search events, vendors, centres]   universal
-
-── This week ──
-[event card]
-  Sat · 6:30 PM    chip
-  Winter Recital & Tea
-  12 seats left · Main hall
-  Catering by Spice Route     vendor chip
-
-── Vendors ──
-[vendor row × 2]
-```
-
-Universal search covers **events, vendors and centres** in one query. Results grouped
-by type. Empty state: *"Nothing matched 'x'. Try a different word."*
+- Search field (universal: events, vendors, mosques)
+- Carousel of the five nearest events, pattern artwork, date set large in serif
+- Filter chips: `All · Riverside · Fairview · Cedar Grove · Hilltop`
+- Grouped sections per mosque, distance on the right of each section head
+- Vendors list, mosque-vouched, with distance
 
 ### 5.9 Event detail
-```
-[hero]
-Sat 14 Dec · 6:30 PM · Main hall        label, gold
-Winter Recital & Tea                    display
-Riverside Community Centre              meta
+Hero, description, who is involved, RSVP, and four prepared questions (no free text).
 
-Join members for a recital followed by tea.
-Seating limited to forty guests.        body
+### 5.10 Marriage — first run
+Full-screen intro, once per install (SecureStore), skippable. Five benefits listed.
 
-── Who's involved ──
-Spice Route — catering                   vendor row → sheet
-
-[RSVP]                                  primary
-[Ask about this event]                  gold outline → template sheet
-```
-
-Template sheet (no free text):
-- Where and when is this event?
-- How do I get there?
-- Tell me about the speaker/workshop
-- Is it suitable for children?
-
-Each sends a structured notification to the centre. Confirmation: *"Sent to Riverside."*
-
-### 5.10 Marriage — gate
-```
-[soft pista panel]
-
-Marriage                               display
-Serious introductions, within your community.
-Verified members only.
-
-── Choose access ──
-30 days    $x
-60 days    $x
-90 days    $x
-180 days   $x
-
-[Continue]                             primary
-Payment handled by the App Store.      meta
-```
-
-Before vouch: disabled, with *"Verify with your centre first."*
-Phase 0: tapping any plan shows a mock success sheet — **no real payment**.
-
-### 5.11 Marriage (unlocked)
-```
-── Recommended by Riverside ──
-[profile card]  name, age, centre, 1-line note from curator
-[Express interest]                      primary
-```
-
-If no interest yet: *"Riverside will suggest introductions once they know you better."*
-No swiping, no grid, no gamification.
+### 5.11 Marriage — gate and browse
+- Locked state when unverified: *"Verify with your mosque first"*
+- Persistent *What this includes* card above the plans
+- Four pay-once plans; prototype takes no payment
+- After activation: recommendations with curator notes, expandable, each with three
+  bubble actions — **heart** (interest), **bookmark** (save), **✕** (not for me).
+  Declining hides the card and does **not** notify the mosque.
 
 ---
 
-## 6. Sheets
+## 6. Component inventory
 
-| Sheet | Trigger | Contents |
-|---|---|---|
-| Centre switcher | centre card tap / "Change" | home centre pinned, away centres with vouch status |
-| Schedule | "Today at Riverside" tap | today / week toggle, entries with labels |
-| Vendor detail | vendor chip or search result | name, category, events served |
-| Templates | "Ask about this event" | 4 pre-written messages |
+**Primitives (12)** — Text, Screen, Button, Card, GoldRule, Badge, Avatar, Input,
+ListRow, EmptyState, Skeleton, Sheet, Toast.
+
+**App components** — StickyHeader, HijriCalendar, CentreCard, EventCard, EventTile,
+MemberRow (+ ActionBubble), SectionHead, TabIcons, GoldSplash.
 
 ---
 
-## 7. Mock auth
+## 7. Data layer
+
+`src/data/index.ts` is the only seam. Screens never import fixtures directly.
+
+- 4 mosques, 10 events (2 today), 7 vendors, 12 members, prayer schedule
+- Every event and vendor carries `distanceMiles`
+- Dates are relative to `now` so the demo never looks stale
+- Hand-written personas with Muslim names; no generated data
+
+**Phase 1 replaces this file's internals with Supabase queries.**
+
+---
+
+## 8. Mock auth
 
 ```ts
 type Claims = {
-  sub: string            // user id
+  sub: string
   email: string
   role: 'member' | 'vendor'
-  tier: 'limited' | 'primary'   // limited = no vouch
+  tier: 'limited' | 'primary'
   center_id: string | null
-  centers: { id: string; role: 'home' | 'away'; status: 'vouched' | 'pending' }[]
+  centers: { id: string; role: 'home' | 'away'; status: 'pending' | 'vouched' }[]
   iat: number
   exp: number
 }
 ```
 
-- `signIn(email)` — no network, 400ms simulated latency, returns a signed-looking token
-- Stored in `expo-secure-store`
-- `tier` drives every gate. `limited` → pending home. `primary` → full home.
-- **Dev toggle** in the profile header: flip `tier` to demo verified/unverified live. This replaces centre-staff screens in the PoC.
-
-Access token 1h, refresh 30 days, revoked on logout. New device always requires a
-fresh email link.
+- `signIn(email)` — no network, 500ms simulated latency
+- Token in `expo-secure-store`, 1h expiry, revoked on logout
+- `tier` drives every gate: `limited` → pending home, `primary` → full home
+- Dev toggle in the home footer flips tier to demo vouch/revoke
+- `DEMO_FIRST_NAME = 'Adam'` stands in for the profile's display name
 
 ---
 
-## 8. Transitions — three, perfected
+## 9. Transitions
 
-1. **Scan → verified.** Email-confirmed bubble → gold splash → unlocked home
-2. **Event card → detail.** Card expands into the page, hero scales
-3. **Endorse / express interest → mutual.** Quiet confirmation, gold hairline draws, no confetti
+1. **Vouch** — gold splash: emblem fade, gold hairline draws, centre name, ~1.8s, tap to skip
+2. **Event card → detail** — expansion in place, then a separate route for the full page
+3. **Card expand** — chevron rotate, details reveal
 
-Everything else uses platform defaults. Reanimated + Gesture Handler. No shared-element
-library.
-
-**Gold splash spec:** full screen, `#FAFBF4`, centre name in Georgia 22, gold hairline
-drawing left-to-right over 400ms, *"Riverside has approved you"* in muted small caps,
-hold 600ms, dissolve 400ms. Tap anywhere to skip. Respect reduce-motion.
+No shared-element library. Reanimated + Gesture Handler only. Reduce-motion respected.
 
 ---
 
-## 9. Accessibility
+## 10. Accessibility
 
 - 44pt minimum touch targets
-- Contrast: ink on surface 11.4:1, muted on surface 5.1:1, gold-text on surface 4.6:1 — all pass AA
-- Locked content is never the only carrier of meaning; every lock has a text label
-- Full-screen blur is banned as an accessibility failure
-- Reduce-motion honoured for the three signature transitions
+- Icon-only tabs carry `accessibilityLabel`
+- Locked content is never the only carrier of meaning — every lock has a text label
+- Full-screen blur banned as an accessibility failure; frosted cards only, with a chip
+- Expandable cards expose `accessibilityState={{ expanded }}`
+- Contrast: ink/surface 11.4:1, muted/surface 5.1:1, goldText/surface 4.6:1 — all AA
 
 ---
 
-## 10. Acceptance criteria
+## 11. Acceptance criteria
 
-1. No placeholder text, lorem ipsum, or "coming soon" anywhere
+1. No placeholder text, lorem ipsum or "coming soon"
 2. Every tap does something — no dead ends, no blank states
 3. Empty, loading and long-name states handled on every list
-4. Runs offline (airplane mode), cold start, on real Android and iOS hardware
+4. Runs offline, cold start, on real Android and iOS hardware
 5. A stranger completes onboarding without guidance
 6. Tokens, primitives and screen structure are the ones that ship in Phase 1
 
 ---
 
-## 11. Demo script — five minutes
+## 12. Build status
 
-| Time | Screen | Say |
-|---|---|---|
-| 0:00 | Welcome | "Every member here is vouched by a real centre. That's the whole product." |
-| 0:30 | Auth | "Email only. No passwords." |
-| 0:50 | Join centre | "They scan the centre's QR, or find it by name." |
-| 1:20 | Pending home | "They can browse events immediately — but members are locked. Nothing wasted." |
-| 1:50 | *(dev toggle)* | "Riverside approves them." |
-| 2:00 | Gold splash → Home | "Access is earned. Gold only appears once you're in." |
-| 2:30 | Events + search | "Universal search — events, vendors, centres in one box." |
-| 3:00 | Event detail | "No free-text messaging. Four structured questions, so there's nothing to moderate." |
-| 3:40 | Vendor chip | "Vendors reach the centre, never the member. That's a hard boundary." |
-| 4:00 | Marriage gate | "Pay once, 30 to 180 days. No auto-renew, no surprises." |
-| 4:40 | Close | "This is a clickable prototype — the backend isn't built yet." |
+**Done:** all 11 screens, design system, mock auth, mock data, brand assets (icon,
+adaptive icon, splash, emblem, 6 pattern tiles), sticky header with Hijri calendar,
+prayer card, expandable cards, filter chips, gold splash.
 
----
+**Verified:** `tsc --noEmit --noUnusedLocals --noUnusedParameters` clean;
+`expo export` bundles ~1,700 modules with no errors; tested on device by the founder.
 
-## 12. Build order
-
-| Day | Work |
-|---|---|
-| 1 | Monorepo, Expo app, expo-router, tokens, Tailwind/NativeWind config |
-| 2 | 10 primitives: Button, Input, Card, Sheet, Badge, Avatar, ListRow, EmptyState, Skeleton, Toast |
-| 3 | Auth mock, secure store, dev tier toggle |
-| 4 | Welcome, Auth, Check inbox, Email confirmed |
-| 5 | Join centre + unlisted sheet |
-| 6 | Pending home + frosted member cards |
-| 7 | Home unlocked + schedule sheet |
-| 8 | Events + universal search |
-| 9 | Event detail + template sheet + vendor sheet |
-| 10 | Marriage gate + plans + mock purchase |
-| 11 | Three transitions + gold splash |
-| 12 | Polish, accessibility pass, demo rehearsal |
-
-Any slip lands on the marriage screens, not on onboarding.
+**Known gaps**
+- Tile artwork is generated geometry, not photography
+- Hijri↔Gregorian mapping is a fixed demo placeholder
+- Native splash and app icon cannot be verified in Expo Go — needs a dev build
+- Centre-staff screens deferred to Phase 1
 
 ---
 
@@ -422,6 +280,7 @@ Any slip lands on the marriage screens, not on onboarding.
 
 | Item | Blocks | Owner |
 |---|---|---|
-| Product name on screen (MMC expansion) | copy only, placeholder usable | Founder |
-| Subscription prices | marriage gate copy | Founder, with payments discussion |
-| Vendor categories list | vendor sheet | Phase 2 |
+| Real mosque/event photography | Tile quality | Founder |
+| Subscription price points | Marriage gate copy | Founder, with payments session |
+| Payments deep-dive | Phase 3 | Both |
+| Real Hijri source | Launch accuracy | Phase 1 |

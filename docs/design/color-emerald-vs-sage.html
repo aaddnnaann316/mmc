@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MMC — emerald vs sage</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 34px 24px 60px;
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    background: #E7EBE0; color: #2F3A2E;
+  }
+  .wrap { max-width: 820px; margin: 0 auto; }
+  h1 { font-family: Georgia, serif; font-size: 21px; margin: 0 0 6px; }
+  p.sub { font-size: 13px; color: #66715C; margin: 0 0 30px; line-height: 1.6; max-width: 70ch; }
+
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 34px; }
+  @media (max-width: 760px) { .pair { grid-template-columns: 1fr; gap: 44px; } }
+  .col { display: flex; flex-direction: column; align-items: center; }
+  .tag {
+    font-family: Georgia, serif; font-size: 11px; letter-spacing: .14em;
+    text-transform: uppercase; padding: 6px 15px; border-radius: 999px; margin-bottom: 14px;
+  }
+  .tag.sage { background: #EAF0E2; color: #3E6448; border: 1px solid #C9D8BC; }
+  .tag.em { background: #DCEAE2; color: #0F5A3C; border: 1px solid #A9C9B6; }
+
+  .phone {
+    width: 322px; border-radius: 32px; background: #FAFBF4;
+    border: 7px solid #2F3A2E; overflow: hidden;
+    box-shadow: 0 22px 44px rgba(47,58,46,.18);
+  }
+  .screen { padding: 16px 16px 0; }
+  .eyebrow { font-family: Georgia, serif; font-size: 9px; letter-spacing: .2em;
+             text-transform: uppercase; margin: 6px 0 5px; }
+  .greet { font-family: Georgia, serif; font-size: 22px; line-height: 1.2;
+           color: #2F3A2E; margin: 0 0 4px; }
+  .subgreet { font-size: 11px; color: #6E7A63; margin: 0 0 14px; }
+  .rule { height: 1px; margin-bottom: 14px; }
+
+  .card { background: #fff; border-radius: 14px; padding: 14px 13px; margin-bottom: 12px;
+          border: 1px solid #DDE5C9; position: relative; }
+  .card.edge::before { content: ""; position: absolute; top: 0; left: 13px; right: 13px; height: 2px; }
+  .lbl { font-family: Georgia, serif; font-size: 8.5px; letter-spacing: .18em;
+         text-transform: uppercase; margin: 0 0 5px; }
+  .nm { font-family: Georgia, serif; font-size: 14px; margin: 0 0 3px; }
+  .mt { font-size: 10px; color: #6E7A63; margin: 0; }
+  .badge { display: inline-block; font-family: Georgia, serif; font-size: 8px; font-weight: 700;
+           letter-spacing: .14em; text-transform: uppercase; background: #F8F2DE;
+           color: #8A6C22; border: 1px solid #DCC78C; padding: 3px 8px;
+           border-radius: 999px; margin-top: 9px; }
+
+  .sect { display: flex; align-items: center; gap: 8px; margin: 16px 0 9px; }
+  .sect .accent { width: 22px; height: 2px; flex: none; }
+  .sect span { font-family: Georgia, serif; font-size: 11.5px; }
+
+  .ev { background: #fff; border: 1px solid #DDE5C9; border-radius: 14px;
+        padding: 11px 12px; margin-bottom: 9px; }
+  .chip { display: inline-block; font-family: Georgia, serif; font-size: 7.5px; font-weight: 700;
+          letter-spacing: .12em; text-transform: uppercase; background: #E9F0DA;
+          color: #5A7048; border: 1px solid #D3E0BC; padding: 2px 7px;
+          border-radius: 999px; margin-bottom: 6px; }
+  .evt { font-family: Georgia, serif; font-size: 12.5px; margin: 0 0 2px; }
+  .evm { font-size: 9.5px; color: #6E7A63; margin: 0; }
+
+  .btn { display: block; width: 100%; padding: 12px; border: none; border-radius: 10px;
+         color: #F7FAF0; font-size: 12px; font-weight: 600; margin: 13px 0 8px; }
+  .btng { display: block; width: 100%; padding: 11px; border-radius: 10px;
+          background: transparent; border: 1px solid #D6C083; color: #8A6C22;
+          font-family: Georgia, serif; font-size: 11.5px; }
+
+  .tabbar { display: flex; border-top: 1px solid #DDE5C9; background: #fff; margin-top: 14px; }
+  .tab { flex: 1; padding: 11px 0 12px; display: flex; flex-direction: column;
+         align-items: center; gap: 4px; }
+
+  /* ring glyph, drawn */
+  .rings { position: relative; width: 22px; height: 14px; }
+  .ring { position: absolute; top: 0; width: 14px; height: 14px; border-radius: 50%;
+          border: 1.6px solid currentColor; }
+  .ring.l { left: 0; }
+  .ring.r { right: 0; }
+  .glyph { width: 20px; height: 16px; border: 1.6px solid currentColor; border-radius: 2px; }
+  .glyph.home { border-radius: 3px; }
+
+  .sw { display: flex; gap: 6px; margin-top: 16px; }
+  .sw div { flex: 1; height: 34px; border-radius: 5px; display: flex; align-items: flex-end;
+            padding: 3px; font-size: 7px; font-family: ui-monospace, Menlo, monospace; }
+
+  .notes { font-size: 11.5px; line-height: 1.65; color: #4E5A46; margin-top: 16px;
+           max-width: 322px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Emerald vs sage — same screen, one token changed</h1>
+  <p class="sub">
+    Only <code>primary</code> differs. Everything else — pista surfaces, gold hairlines,
+    serif type — is identical. Look at the button and the tab icons first, then ask
+    which one feels like a product rather than a poster.
+  </p>
+
+  <div class="pair">
+
+    <!-- SAGE -->
+    <div class="col">
+      <div class="tag sage">Sage — #3E6448</div>
+      <div class="phone">
+        <div class="screen">
+          <p class="eyebrow" style="color:#9A7B2F">Riverside Mosque</p>
+          <h2 class="greet">Good evening,<br>Anjali</h2>
+          <p class="subgreet">Three events this week</p>
+          <div class="rule" style="background:#D6C083"></div>
+
+          <div class="card edge" style="border-top:2px solid #D6C083">
+            <p class="lbl" style="color:#9A7B2F">Your mosque</p>
+            <p class="nm">Riverside Mosque</p>
+            <p class="mt">Jersey City · 412 members</p>
+            <span class="badge">Verified</span>
+          </div>
+
+          <div class="sect">
+            <span class="accent" style="background:#D6C083"></span>
+            <span>Happening this week</span>
+          </div>
+
+          <div class="ev">
+            <span class="chip">Sat · 6:30 PM</span>
+            <p class="evt">Winter Recital &amp; Tea</p>
+            <p class="evm">12 seats left · Main hall</p>
+          </div>
+
+          <button class="btn" style="background:#3E6448">View all events</button>
+          <button class="btng">Find a mosque near me</button>
+
+          <div class="tabbar">
+            <div class="tab" style="color:#2F3A2E">
+              <div class="glyph home"></div>
+            </div>
+            <div class="tab" style="color:#99A48D">
+              <div class="rings"><div class="ring l"></div><div class="ring r"></div></div>
+            </div>
+            <div class="tab" style="color:#99A48D">
+              <div class="glyph"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="sw">
+        <div style="background:#3E6448;color:#CFDFD4">3E6448</div>
+        <div style="background:#0F5A3C;color:#CFE6DA">0F5A3C</div>
+      </div>
+      <div class="notes">
+        Quieter, more editorial. The button recedes and the type does the work.
+        Risk: may read as slightly muted next to the logo.
+      </div>
+    </div>
+
+    <!-- EMERALD -->
+    <div class="col">
+      <div class="tag em">Emerald — #0F5A3C</div>
+      <div class="phone">
+        <div class="screen">
+          <p class="eyebrow" style="color:#9A7B2F">Riverside Mosque</p>
+          <h2 class="greet">Good evening,<br>Anjali</h2>
+          <p class="subgreet">Three events this week</p>
+          <div class="rule" style="background:#D6C083"></div>
+
+          <div class="card edge" style="border-top:2px solid #D6C083">
+            <p class="lbl" style="color:#9A7B2F">Your mosque</p>
+            <p class="nm">Riverside Mosque</p>
+            <p class="mt">Jersey City · 412 members</p>
+            <span class="badge">Verified</span>
+          </div>
+
+          <div class="sect">
+            <span class="accent" style="background:#D6C083"></span>
+            <span>Happening this week</span>
+          </div>
+
+          <div class="ev">
+            <span class="chip">Sat · 6:30 PM</span>
+            <p class="evt">Winter Recital &amp; Tea</p>
+            <p class="evm">12 seats left · Main hall</p>
+          </div>
+
+          <button class="btn" style="background:#0F5A3C">View all events</button>
+          <button class="btng">Find a mosque near me</button>
+
+          <div class="tabbar">
+            <div class="tab" style="color:#0F5A3C">
+              <div class="glyph home"></div>
+            </div>
+            <div class="tab" style="color:#99A48D">
+              <div class="rings"><div class="ring l"></div><div class="ring r"></div></div>
+            </div>
+            <div class="tab" style="color:#99A48D">
+              <div class="glyph"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="sw">
+        <div style="background:#3E6448;color:#CFDFD4">3E6448</div>
+        <div style="background:#0F5A3C;color:#CFE6DA">0F5A3C</div>
+      </div>
+      <div class="notes">
+        Matches the logo. Richer and more confident; the active tab reads clearly at
+        small size. Risk: nudges the whole app toward "ornate" rather than "discreet".
+      </div>
+    </div>
+
+  </div>
+</div>
+</body>
+</html>

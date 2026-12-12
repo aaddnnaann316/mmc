@@ -13,6 +13,98 @@ holds the *trail*.
 
 ## Entries
 
+### 2026-12-12 — Session 3: the build, and everything it taught us
+
+**Context.** The Phase 0 app was built and iterated on a real device over several days.
+This entry records the decisions that were made *while building* — most of them in
+response to something the screen did that the spec had not anticipated.
+
+**What changed.** The spec is now a description of what exists rather than a plan for
+what might. Several earlier assumptions were corrected by contact with a phone.
+
+#### Decisions
+
+| ID | Decision | Rationale | Made by |
+|---|---|---|---|
+| **D27** | **expo-router with routes in `src/app/`** | File-based routing, and typed deep links matter later because QR codes *are* deep links | Builder |
+| **D28** | **No NativeWind** — tokens + `StyleSheet` | The design is bespoke serif-and-hairline work; utilities would fight it. Also removes a Babel/Metro dependency from a brand-new RN 0.88 stack | Builder, on recommendation |
+| **D29** | **No pnpm / no workspace packages yet** — single app, npm | One app in Phase 0; a monorepo adds resolver fragility for no gain. `src/design/tokens.ts` is shaped so lifting it later is a file move | Builder |
+| **D30** | **Primary colour moved to emerald `#0F5A3C`** | The logo is vivid emerald; the muted sage UI read as a different brand next to it | Founder, on rendered comparison |
+| **D31** | **"Mosque", not "centre", in all copy** | The product is Muslim Mosque Connect. "Centre" was a placeholder from the generic brief | Founder |
+| **D32** | **Logo usage rules** — emblem cropped for the icon, no 3D emblem inside the app, wordmark set in Georgia | The logo is ornate 3D; the UI is flat. At small sizes the emblem turns to mush, so it is reserved for icon and splash | Builder, on recommendation |
+| **D33** | **Dividers: no full-width rules; 28px gold accent beside section labels** | Four kinds of line were competing. Removing the rules made the gold feel expensive again | Founder |
+| **D34** | **Header final form:** one line, mosque name *not* in it, gradient fade instead of shadow or border | Name belongs in the "Your mosque" card. A border or shadow reads as a wall; a 14px gradient has no edge | Founder |
+| **D35** | **Hijri date pill in the header**, opening a month sheet with Gregorian in brackets. Fixed demo mapping | Puts the calendar one tap from every tab. Real conversion source at launch | Founder |
+| **D36** | **Prayer times live on the mosque card**, with a "next prayer" headline and a five-chip row | Prayer times are core to this product, not a secondary card. Duplicated section removed | Founder |
+| **D37** | **Cards expand in place**; the full page remains a separate route | Tapping to learn more beats navigating to learn anything | Founder |
+| **D38** | **Marriage:** intro once per install, persistent "what this includes", three bubble actions including **decline** | The decline action hides the card and does **not** notify the mosque — pressure has no place here | Founder |
+| **D39** | **Events:** carousel + mosque filter chips + sections grouped per mosque | "Within 20 miles" alone lost the sense of ownership; grouping plus filters does both | Founder |
+| **D40** | **Avatars are soft tints with initials**, not illustrated characters | No asset set exists for generic chat-style avatars, and generating faces for a matrimony app is the wrong instinct. Placeholder until real assets arrive | Builder, on recommendation |
+| **D41** | **Event artwork is generated geometry**, six motifs, no photography | No photo library available. On-palette, offline-safe, and swappable by replacing six files | Builder, flagged as a gap |
+| **D42** | **Demo persona is "Adam"**; all fixtures use Muslim names | Greeting should never depend on the shape of an email address | Founder |
+| **D43** | **`Screen` defaults to `edges={['top','left','right']}`** | A bottom inset inside the tab navigator duplicated the tab bar's own and produced a dead band on every tab | Builder, on bug report |
+| **D44** | **Icon-only tabs**, Ionicons home/calendar plus a custom two-ring Marriage glyph | No icon set ships interlocking rings, and a heart reads as a dating app | Founder |
+| **D45** | **`.npmrc` with `legacy-peer-deps=true`** | Expo SDK 58 pulls `react-dom@19.3.1` (peer: react ^19.3.1) against a pinned react 19.3.0. Nothing uses react-dom on native, so the conflict is resolved leniently rather than forking Expo's pins | Builder |
+
+#### Findings
+
+- **A stale Metro process is indistinguishable from "you didn't change anything".**
+  A server started before the edits kept serving the old bundle. `-c` plus a force-quit
+  of Expo Go is the only reliable reset; restarting the app alone is not enough.
+- **Expo Go shows its own icon and splash.** Native brand assets cannot be verified
+  without a development build. Saying so up front saved a false bug report.
+- **Expo Go on iOS requires an Expo CLI login**, separately from the app's own login.
+  The error message is explicit but easy to misread as a project problem.
+- **Bundling from `@expo/vector-icons` root pulls all 19 icon fonts (~3 MB).**
+  Importing `@expo/vector-icons/Ionicons` drops it to one 390 KB font.
+- **App icons must carry no alpha channel** — the App Store rejects them. Flatten and
+  `removeAlpha()`, and verify, because a PNG can look correct and still be RGBA.
+- **An emblem sized for a 1024 icon is wasteful at 132px** — 1.4 MB for a thumbnail.
+  Reusing the 512 splash asset saved a megabyte.
+- **A hard hairline under a sticky header reads as a wall**, and so does a shadow.
+  A short gradient is the only treatment that has no perceptible edge.
+- **Test what the OS does, not what the spec says.** The Android navigation bar and the
+  iOS home indicator both needed handling that no amount of typechecking would reveal.
+
+#### Parked
+
+| Item | Reason |
+|---|---|
+| Real photography for tiles | Needs assets from the founder or a licensed library |
+| Real Hijri conversion source | Demo mapping is acceptable for the PoC; accuracy matters at launch |
+| Centre-staff screens | Deferred to Phase 1; the dev tier toggle stands in for the vouch |
+| Payments deep-dive | Still owed its own session before Phase 3 |
+| Subscription price points | Tied to the payments session |
+
+#### Open questions
+
+1. Real mosque and event photography — where from?
+2. Subscription price points for 30 / 60 / 90 / 180 days.
+3. Do mosque staff need a phone view before Phase 1, or is the vouch-by-toggle demo enough?
+
+#### Artifacts produced
+
+- The app: `apps/mobile/` — 11 screens, 12 primitives, 9 app components
+- Brand assets: icon, adaptive icon + monochrome, splash, transparent emblem, 6 pattern tiles
+- `docs/spec-phase0.md` rewritten to match what was built
+- `docs/design/` — seven exploration pages, filed
+- `docs/brand/mmc-logo-source.jpg` — original artwork
+
+#### Verification
+
+`tsc --noEmit --noUnusedLocals --noUnusedParameters` clean. `expo export` bundles
+~1,700 modules with no errors. Tested on physical Android and iOS hardware by the
+founder. Native icon and splash remain unverified — Expo Go cannot show them.
+
+#### Next steps
+
+1. Supply photography, or accept generated tiles for the demo.
+2. Commit and push the build.
+3. Schedule the payments session.
+4. Decide whether Phase 1 starts with identity + mosque onboarding, per the roadmap.
+
+---
+
 ### 2026-12-09 — Session 2: Phase 0 flow, design direction, and the vouch model
 
 **Context.** Second working session. Started from "where were we", ended with a
@@ -84,10 +176,10 @@ model into a vocabulary that can be enforced in code.
 
 #### Artifacts produced
 
-- `docs/design-directions.html` — three-way comparison (A/B/C)
-- `docs/design-direction-A-green.html` — first green pass
-- `docs/design-direction-A-pista-gold.html` — approved direction
-- `docs/mock-pending-home.html` — pending home, recommended vs rejected
+- `docs/design/design-directions.html` — three-way comparison (A/B/C)
+- `docs/design/design-direction-A-green.html` — first green pass
+- `docs/design/design-direction-A-pista-gold.html` — approved direction
+- `docs/design/mock-pending-home.html` — pending home, recommended vs rejected
 - `docs/spec-phase0.md` — full build specification
 
 #### Next steps

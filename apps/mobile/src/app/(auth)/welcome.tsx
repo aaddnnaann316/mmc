@@ -1,25 +1,38 @@
-import { useRef, useState, type ComponentRef } from 'react';
-import { Dimensions, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useEffect, useRef, useState, type ComponentRef } from 'react';
+import {
+  Dimensions,
+  Image,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  View,
+} from 'react-native';
 import { router } from 'expo-router';
+import Animated, {
+  Easing,
+  useAnimatedStyle,
+  useSharedValue,
+  withDelay,
+  withTiming,
+} from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { colors, space } from '@/design/tokens';
+import { colors, fonts, space } from '@/design/tokens';
 import { Button, GoldRule, Screen, Text } from '@/components/ui';
 
 const { width } = Dimensions.get('window');
 
 const panels = [
   {
-    label: 'One',
-    title: 'Your community,\nin one place',
-    body: 'Events, workshops and the people you already know — gathered from the centre you belong to.',
+    key: 'brand',
+    body: 'Events, workshops and the people you already know — gathered from the mosque you belong to.',
   },
   {
-    label: 'Two',
+    key: 'verified',
     title: 'Verified,\nnot open',
-    body: 'Every member is vouched for by a real community centre. No open sign-ups, no strangers.',
+    body: 'Every member is vouched for by a real mosque. No open sign-ups, no strangers.',
   },
   {
-    label: 'Three',
+    key: 'discreet',
     title: 'Discreet\nby design',
     body: 'We never store documents. Photos stay hidden until both people agree.',
   },
@@ -30,6 +43,32 @@ export default function Welcome() {
   const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
   const [index, setIndex] = useState(0);
   const last = index === panels.length - 1;
+
+  // The name drop: emblem arrives, then the wordmark rises, then the rule draws.
+  const emblem = useSharedValue(0);
+  const wordmark = useSharedValue(0);
+  const rule = useSharedValue(0);
+
+  useEffect(() => {
+    emblem.value = withTiming(1, { duration: 420, easing: Easing.out(Easing.cubic) });
+    wordmark.value = withDelay(220, withTiming(1, { duration: 420 }));
+    rule.value = withDelay(420, withTiming(1, { duration: 380 }));
+  }, [emblem, rule, wordmark]);
+
+  const emblemStyle = useAnimatedStyle(() => ({
+    opacity: emblem.value,
+    transform: [{ scale: 0.94 + emblem.value * 0.06 }],
+  }));
+
+  const wordmarkStyle = useAnimatedStyle(() => ({
+    opacity: wordmark.value,
+    transform: [{ translateY: (1 - wordmark.value) * 8 }],
+  }));
+
+  const ruleStyle = useAnimatedStyle(() => ({
+    opacity: rule.value,
+    transform: [{ scaleX: rule.value }],
+  }));
 
   const goToAuth = () => router.replace('/(auth)/sign-in');
 
@@ -70,15 +109,41 @@ export default function Welcome() {
         style={styles.pager}
       >
         {panels.map((panel) => (
-          <View key={panel.label} style={[styles.panel, { width }]}>
-            <Text variant="label">{panel.label}</Text>
-            <Text variant="display" style={styles.title}>
-              {panel.title}
-            </Text>
-            <GoldRule width={72} style={styles.rule} />
-            <Text variant="body" style={styles.body}>
-              {panel.body}
-            </Text>
+          <View key={panel.key} style={[styles.panel, { width }]}>
+            {panel.key === 'brand' ? (
+              <>
+                <Animated.View style={emblemStyle}>
+                  <Image
+                    source={require('../../../assets/splash-icon.png')}
+                    style={styles.emblem}
+                    resizeMode="contain"
+                    accessibilityLabel="Muslim Mosque Connect emblem"
+                  />
+                </Animated.View>
+
+                <Animated.View style={wordmarkStyle}>
+                  <Text style={styles.wordmark}>Muslim Mosque Connect</Text>
+                </Animated.View>
+
+                <Animated.View style={[styles.ruleWrap, ruleStyle]}>
+                  <GoldRule width={84} />
+                </Animated.View>
+
+                <Text variant="body" style={styles.body}>
+                  {panel.body}
+                </Text>
+              </>
+            ) : (
+              <>
+                <Text variant="display" style={styles.title}>
+                  {panel.title}
+                </Text>
+                <GoldRule width={72} style={styles.rule} />
+                <Text variant="body" style={styles.body}>
+                  {panel.body}
+                </Text>
+              </>
+            )}
           </View>
         ))}
       </ScrollView>
@@ -87,7 +152,7 @@ export default function Welcome() {
         <View style={styles.dots}>
           {panels.map((panel, dotIndex) => (
             <View
-              key={panel.label}
+              key={panel.key}
               style={[styles.dot, dotIndex === index && styles.dotActive]}
             />
           ))}
@@ -108,9 +173,20 @@ const styles = StyleSheet.create({
   },
   pager: { flex: 1 },
   panel: { paddingHorizontal: space.xl, justifyContent: 'center' },
+  emblem: { width: 132, height: 132, alignSelf: 'center' },
+  wordmark: {
+    fontFamily: fonts.serif,
+    fontSize: 24,
+    lineHeight: 29,
+    letterSpacing: 0.2,
+    color: colors.ink,
+    textAlign: 'center',
+    marginTop: space.lg,
+  },
+  ruleWrap: { alignItems: 'center', marginTop: space.md },
   title: { marginTop: space.md, fontSize: 30, lineHeight: 36 },
   rule: { marginTop: space.lg, marginBottom: space.lg },
-  body: { maxWidth: 320 },
+  body: { marginTop: space.lg, maxWidth: 320 },
   footer: { paddingHorizontal: space.lg, gap: space.lg },
   dots: { flexDirection: 'row', justifyContent: 'center', gap: 7 },
   dot: {

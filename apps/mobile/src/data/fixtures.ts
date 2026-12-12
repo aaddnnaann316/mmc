@@ -9,9 +9,8 @@ import type {
 
 /**
  * Hand-written fixtures — deliberately not generated.
- * Random names read as random; these read as a product.
- *
  * All dates are relative to "now" so the demo never looks stale.
+ * Names are placeholder personas, not real people.
  */
 
 const now = new Date();
@@ -23,30 +22,45 @@ function at(daysFromNow: number, hour: number, minute = 0): string {
   return date.toISOString();
 }
 
+/** Same day, N hours from now — used for "happening today" fixtures. */
+function inHours(hours: number): string {
+  const date = new Date(now);
+  date.setHours(date.getHours() + hours, 0, 0, 0);
+  return date.toISOString();
+}
+
 export const centres: Centre[] = [
   {
     id: 'riverside',
-    name: 'Riverside Community Centre',
+    name: 'Riverside Mosque',
     city: 'Jersey City',
     memberCount: 412,
     distanceMiles: 2.1,
-    blurb: 'A community centre serving families across Hudson County since 1998.',
+    blurb: 'A mosque serving families across Hudson County since 1998.',
   },
   {
     id: 'fairview',
-    name: 'Fairview Cultural Association',
+    name: 'Fairview Islamic Centre',
     city: 'Newark',
     memberCount: 208,
     distanceMiles: 6.4,
-    blurb: 'Cultural programmes, language classes and community support in Newark.',
+    blurb: 'Prayer, classes and community support in Newark.',
   },
   {
     id: 'cedargrove',
-    name: 'Cedar Grove Community Trust',
+    name: 'Cedar Grove Mosque',
     city: 'Edison',
     memberCount: 137,
     distanceMiles: 14.8,
-    blurb: 'A newer centre focused on youth programmes and newcomer support.',
+    blurb: 'A newer mosque focused on youth programmes and newcomer support.',
+  },
+  {
+    id: 'hilltop',
+    name: 'Hilltop Mosque',
+    city: 'Paterson',
+    memberCount: 96,
+    distanceMiles: 18.2,
+    blurb: 'A small congregation with a busy weekend school.',
   },
 ];
 
@@ -58,22 +72,43 @@ export const vendors: Vendor[] = [
     category: 'Catering',
     blurb: 'Home-style catering for community events since 2011.',
     eventsServed: 14,
+    distanceMiles: 3.4,
   },
   {
     id: 'meera-photo',
     centreId: 'riverside',
-    name: 'Meera Photography',
+    name: 'Noor Photography',
     category: 'Photography',
-    blurb: 'Event and portrait photography. Booked through the centre only.',
+    blurb: 'Event and portrait photography. Booked through the mosque only.',
     eventsServed: 9,
+    distanceMiles: 4.8,
   },
   {
     id: 'bindra-sound',
     centreId: 'riverside',
-    name: 'Bindra Sound & Light',
+    name: 'Barakah Sound & Light',
     category: 'Audio & lighting',
     blurb: 'Sound systems and stage lighting for halls up to 400 seats.',
     eventsServed: 6,
+    distanceMiles: 7.2,
+  },
+  {
+    id: 'alnoor-books',
+    centreId: 'riverside',
+    name: 'Al-Noor Books',
+    category: 'Books & gifts',
+    blurb: 'Stall holders at bazaars and Eid markets.',
+    eventsServed: 11,
+    distanceMiles: 2.6,
+  },
+  {
+    id: 'barakah-bakery',
+    centreId: 'riverside',
+    name: 'Barakah Bakery',
+    category: 'Bakery',
+    blurb: 'Sweets and savouries for weddings and community gatherings.',
+    eventsServed: 8,
+    distanceMiles: 5.1,
   },
   {
     id: 'henna-zara',
@@ -82,46 +117,85 @@ export const vendors: Vendor[] = [
     category: 'Henna & décor',
     blurb: 'Mehndi and event décor for celebrations and workshops.',
     eventsServed: 4,
+    distanceMiles: 9.3,
+  },
+  {
+    id: 'zamzam-catering',
+    centreId: 'fairview',
+    name: 'Zamzam Catering',
+    category: 'Catering',
+    blurb: 'Large-volume catering for 100 to 500 guests.',
+    eventsServed: 17,
+    distanceMiles: 11.7,
   },
 ];
 
 export const events: EventItem[] = [
   {
+    id: 'today-tafsir',
+    centreId: 'riverside',
+    title: 'Evening Tafsir Circle',
+    description:
+      'A short session after Asr, open to all. Bring your own copy if you have one; spares are available at the door.',
+    startsAt: inHours(2),
+    durationMinutes: 60,
+    venue: 'Prayer hall',
+    seatsLeft: 30,
+    vendorIds: [],
+    distanceMiles: 2.1,
+  },
+  {
+    id: 'today-kitchen',
+    centreId: 'riverside',
+    title: 'Iftar Preparation',
+    description:
+      'Volunteers needed to prepare and pack meals. Come for as long as you can — no experience necessary.',
+    startsAt: inHours(5),
+    durationMinutes: 120,
+    venue: 'Kitchen wing',
+    seatsLeft: 9,
+    vendorIds: ['spice-route'],
+    distanceMiles: 2.1,
+  },
+  {
     id: 'winter-recital',
     centreId: 'riverside',
     title: 'Winter Recital & Tea',
     description:
-      'Join members of the Riverside Centre for a recital followed by tea. Seating is limited to forty guests.',
+      'Join members of Riverside Mosque for a recital followed by tea. Seating is limited to forty guests.',
     startsAt: at(2, 18, 30),
     durationMinutes: 120,
     venue: 'Main hall',
     seatsLeft: 12,
-    vendorIds: ['spice-route'],
+    vendorIds: ['spice-route', 'barakah-bakery'],
+    distanceMiles: 2.1,
   },
   {
     id: 'hindi-circle',
     centreId: 'riverside',
-    title: 'Hindi Conversational Circle',
+    title: 'Qur’an Study Circle',
     description:
-      'A relaxed hour of conversation for all levels. No preparation needed — come and speak.',
+      'A relaxed hour of recitation and discussion for all levels. No preparation needed.',
     startsAt: at(3, 11, 0),
     durationMinutes: 60,
     venue: 'Room 2',
     seatsLeft: 8,
     vendorIds: [],
+    distanceMiles: 2.1,
   },
   {
     id: 'youth-workshop',
     centreId: 'riverside',
     title: 'Youth Leadership Workshop',
     description:
-      'A half-day workshop for members aged 16 to 22, run with the centre’s youth committee.',
+      'A half-day workshop for members aged 16 to 22, run with the mosque’s youth committee.',
     startsAt: at(5, 10, 0),
     durationMinutes: 240,
     venue: 'Main hall',
     seatsLeft: 24,
     vendorIds: ['bindra-sound'],
     seekingVendors: true,
+    distanceMiles: 2.1,
   },
   {
     id: 'community-kitchen',
@@ -134,6 +208,20 @@ export const events: EventItem[] = [
     venue: 'Kitchen wing',
     seatsLeft: 15,
     vendorIds: [],
+    distanceMiles: 2.1,
+  },
+  {
+    id: 'vendor-bazaar',
+    centreId: 'riverside',
+    title: 'Community Bazaar & Vendor Stalls',
+    description:
+      'Twenty local stalls — books, clothing, bakery, henna and gifts. Open to the whole neighbourhood.',
+    startsAt: at(4, 12, 0),
+    durationMinutes: 300,
+    venue: 'Car park & main hall',
+    seatsLeft: 180,
+    vendorIds: ['alnoor-books', 'barakah-bakery', 'spice-route'],
+    distanceMiles: 2.1,
   },
   {
     id: 'qawwali-evening',
@@ -144,7 +232,8 @@ export const events: EventItem[] = [
     durationMinutes: 150,
     venue: 'Fairview Hall',
     seatsLeft: 40,
-    vendorIds: ['henna-zara'],
+    vendorIds: ['henna-zara', 'zamzam-catering'],
+    distanceMiles: 6.4,
   },
   {
     id: 'newcomer-clinic',
@@ -156,69 +245,151 @@ export const events: EventItem[] = [
     venue: 'Cedar Grove office',
     seatsLeft: 20,
     vendorIds: [],
+    distanceMiles: 14.8,
+  },
+  {
+    id: 'eid-market',
+    centreId: 'hilltop',
+    title: 'Eid Market',
+    description:
+      'Stalls from local families and businesses, plus a children’s corner. Free entry.',
+    startsAt: at(9, 11, 0),
+    durationMinutes: 360,
+    venue: 'Hilltop courtyard',
+    seatsLeft: 200,
+    vendorIds: ['alnoor-books'],
+    distanceMiles: 18.2,
   },
 ];
 
 export const members: Member[] = [
   {
-    id: 'm-anjali',
+    id: 'm-aisha',
     centreId: 'riverside',
-    displayName: 'Anjali K.',
+    displayName: 'Aisha K.',
     initials: 'AK',
     age: 29,
     curatorNote:
-      'Family has been with the centre for years. Quiet, thoughtful, works in healthcare.',
+      'Family has been with the mosque for years. Quiet, thoughtful, works in healthcare.',
     mutualConnections: 2,
     vouched: true,
   },
   {
-    id: 'm-rohan',
+    id: 'm-bilal',
     centreId: 'riverside',
-    displayName: 'Rohan S.',
-    initials: 'RS',
+    displayName: 'Bilal S.',
+    initials: 'BS',
     age: 32,
-    curatorNote: 'Volunteers at the community kitchen most months. Straightforward and kind.',
+    curatorNote:
+      'Volunteers at the community kitchen most months. Straightforward and kind.',
     mutualConnections: 1,
     vouched: true,
   },
   {
-    id: 'm-priya',
+    id: 'm-fatima',
     centreId: 'riverside',
-    displayName: 'Priya M.',
-    initials: 'PM',
+    displayName: 'Fatima M.',
+    initials: 'FM',
     age: 27,
-    curatorNote: 'Recently moved back to Jersey City. Teaches at the weekend language school.',
+    curatorNote:
+      'Recently moved back to Jersey City. Teaches at the weekend school.',
     mutualConnections: 3,
     vouched: true,
   },
   {
-    id: 'm-arjun',
+    id: 'm-yusuf',
     centreId: 'riverside',
-    displayName: 'Arjun D.',
-    initials: 'AD',
+    displayName: 'Yusuf D.',
+    initials: 'YD',
     age: 34,
-    curatorNote: 'Runs the youth leadership workshop. Family known to the centre since 2004.',
+    curatorNote:
+      'Runs the youth leadership workshop. Family known to the mosque since 2004.',
     mutualConnections: 2,
     vouched: true,
   },
   {
-    id: 'm-neha',
+    id: 'm-zainab',
     centreId: 'riverside',
-    displayName: 'Neha B.',
-    initials: 'NB',
+    displayName: 'Zainab B.',
+    initials: 'ZB',
     age: 30,
     curatorNote: 'Joined last year, active in the recital group.',
     mutualConnections: 1,
     vouched: true,
   },
   {
-    id: 'm-vikram',
+    id: 'm-maryam',
+    centreId: 'riverside',
+    displayName: 'Maryam T.',
+    initials: 'MT',
+    age: 28,
+    curatorNote: 'Runs the weekend school. Thoughtful and well regarded by parents.',
+    mutualConnections: 4,
+    vouched: true,
+  },
+  {
+    id: 'm-omar',
     centreId: 'fairview',
-    displayName: 'Vikram R.',
-    initials: 'VR',
+    displayName: 'Omar R.',
+    initials: 'OR',
     age: 31,
     curatorNote: 'Long-standing member at Fairview. Sits on the events committee.',
     mutualConnections: 0,
+    vouched: true,
+  },
+  {
+    id: 'm-hamza',
+    centreId: 'riverside',
+    displayName: 'Hamza J.',
+    initials: 'HJ',
+    age: 33,
+    curatorNote:
+      'Runs his family business in the city. Known to the mosque through the Friday volunteer rota.',
+    mutualConnections: 2,
+    vouched: true,
+  },
+  {
+    id: 'm-khadija',
+    centreId: 'riverside',
+    displayName: 'Khadija N.',
+    initials: 'KN',
+    age: 26,
+    curatorNote:
+      'Finished her masters last year, now teaching. Her mother has been a member for two decades.',
+    mutualConnections: 3,
+    vouched: true,
+  },
+  {
+    id: 'm-ibrahim',
+    centreId: 'riverside',
+    displayName: 'Ibrahim A.',
+    initials: 'IA',
+    age: 35,
+    curatorNote:
+      'Quiet and steady. Helps with the bazaar every year and never asks for anything.',
+    mutualConnections: 1,
+    vouched: true,
+  },
+  {
+    id: 'm-safiya',
+    centreId: 'riverside',
+    displayName: 'Safiya R.',
+    initials: 'SR',
+    age: 31,
+    curatorNote:
+      'Moved from Michigan two years ago. Active in the weekend school and the kitchen.',
+    mutualConnections: 2,
+    vouched: true,
+  },
+  {
+    id: 'm-tariq',
+    centreId: 'riverside',
+    displayName: 'Tariq H.',
+    initials: 'TH',
+    age: 29,
+    curatorNote:
+      'Newer member, vouched last spring. Works in logistics, prays Fajr at the mosque most days.',
+    mutualConnections: 1,
     vouched: true,
   },
 ];
@@ -265,9 +436,9 @@ export const schedule: ScheduleEntry[] = [
     estimated: false,
   },
   {
-    id: 'language-class',
+    id: 'weekend-school',
     centreId: 'riverside',
-    label: 'Language school',
+    label: 'Weekend school',
     kind: 'class',
     startTime: '10:00',
     endTime: '12:00',

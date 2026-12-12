@@ -74,7 +74,7 @@ export default function EventDetail() {
     await sendEventTemplate(event.id, template);
     setSending(null);
     setSheet(false);
-    toast.show('Sent to the centre.');
+    toast.show('Sent to the mosque.');
   };
 
   if (loading) {
@@ -145,7 +145,7 @@ export default function EventDetail() {
                 <ListRow
                   key={vendor.id}
                   title={vendor.name}
-                  subtitle={`${vendor.category} · introduced by the centre`}
+                  subtitle={`${vendor.category} · introduced by the mosque`}
                   divider={vendor.id !== vendors[vendors.length - 1].id}
                 />
               ))}
@@ -167,7 +167,7 @@ export default function EventDetail() {
         </View>
 
         <Text variant="meta" style={styles.footnote}>
-          Questions are sent as one of four prepared messages, so the centre can answer
+          Questions are sent as one of four prepared messages, so the mosque can answer
           quickly and nothing needs moderating.
         </Text>
       </Screen>
@@ -175,7 +175,7 @@ export default function EventDetail() {
       <Sheet
         visible={sheet}
         onClose={() => setSheet(false)}
-        title="Ask the centre"
+        title="Ask the mosque"
         subtitle="Choose a message. The centre replies directly."
       >
         {listEventTemplates().map((template) => (

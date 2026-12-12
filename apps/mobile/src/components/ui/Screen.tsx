@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { ScrollView, View, type StyleProp, type ViewStyle } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
 import { colors, space } from '@/design/tokens';
 
 type Props = {
@@ -16,6 +16,12 @@ type Props = {
   background?: string;
   style?: StyleProp<ViewStyle>;
   contentStyle?: StyleProp<ViewStyle>;
+  /**
+   * Safe-area edges to respect. Defaults to top/left/right: screens inside the tab
+   * navigator must not add a bottom inset, because the tab bar already consumes it —
+   * that duplication was the dead band at the bottom of every tab.
+   */
+  edges?: readonly Edge[];
 };
 
 export function Screen({
@@ -27,17 +33,18 @@ export function Screen({
   background = colors.surface,
   style,
   contentStyle,
+  edges = ['top', 'left', 'right'],
 }: Props) {
   const body = padded ? { paddingHorizontal: space.lg } : undefined;
 
   return (
-    <SafeAreaView style={[{ flex: 1, backgroundColor: background }, style]}>
+    <SafeAreaView edges={edges} style={[{ flex: 1, backgroundColor: background }, style]}>
       {header}
       {scroll ? (
         <ScrollView
           style={{ flex: 1 }}
           contentContainerStyle={[
-            { paddingBottom: space.xl },
+            { paddingBottom: space.lg },
             body,
             contentStyle,
           ]}

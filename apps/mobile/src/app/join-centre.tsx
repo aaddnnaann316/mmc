@@ -15,7 +15,6 @@ import {
   EmptyState,
   GoldRule,
   Input,
-  ListRow,
   Screen,
   Sheet,
   SkeletonList,
@@ -66,7 +65,7 @@ export default function JoinCentre() {
 
   const submitCode = async () => {
     if (!code.trim()) {
-      setCodeError('Enter the code from your centre.');
+      setCodeError('Enter the code from your mosque.');
       return;
     }
     setCodeBusy(true);
@@ -74,7 +73,7 @@ export default function JoinCentre() {
     setCodeBusy(false);
 
     if (!centre) {
-      setCodeError('We could not find a centre with that code.');
+      setCodeError('We could not find a mosque with that code.');
       return;
     }
 
@@ -90,7 +89,7 @@ export default function JoinCentre() {
 
   const submitUnlisted = async () => {
     if (!unlistedName.trim() || !unlistedCity.trim()) {
-      toast.show('Add the centre name and city.');
+      toast.show('Add the mosque name and city.');
       return;
     }
     await submitUnlistedCentre({
@@ -120,18 +119,18 @@ export default function JoinCentre() {
       <View style={styles.head}>
         <Text variant="label">Almost there</Text>
         <Text variant="display" style={styles.title}>
-          Which centre are{'\n'}you part of?
+          Which mosque are{'\n'}you part of?
         </Text>
         <GoldRule width={64} style={styles.rule} />
         <Text variant="meta" style={styles.sub}>
-          A centre admin approves every request. This is what keeps the community
+          A mosque admin approves every request. This is what keeps the community
           verified.
         </Text>
       </View>
 
       <Input
         label="Search"
-        placeholder="Centre name or city"
+        placeholder="Mosque name or city"
         value={query}
         onChangeText={setQuery}
         autoCapitalize="none"
@@ -149,7 +148,7 @@ export default function JoinCentre() {
       ) : centres.length === 0 ? (
         <EmptyState
           title="No match"
-          body={`Nothing found for “${query.trim()}”. Try a city, or enter a centre code.`}
+          body={`Nothing found for “${query.trim()}”. Try a city, or enter a mosque code.`}
           actionLabel="Enter a code"
           onAction={() => setSheet('code')}
         />
@@ -184,18 +183,18 @@ export default function JoinCentre() {
 
       <View style={styles.alternatives}>
         <Button
-          label="Enter a centre code"
+          label="Enter a mosque code"
           variant="outline"
           onPress={() => setSheet('code')}
         />
         <Pressable
           onPress={() => setSheet('unlisted')}
           accessibilityRole="button"
-          accessibilityLabel="My centre is not listed"
+          accessibilityLabel="My mosque is not listed"
           style={styles.linkRow}
         >
           <Text variant="meta" color={colors.goldText}>
-            My centre is not listed
+            My mosque is not listed
           </Text>
         </Pressable>
       </View>
@@ -206,11 +205,11 @@ export default function JoinCentre() {
           setSheet('none');
           setCodeError(null);
         }}
-        title="Enter a centre code"
-        subtitle="Codes are printed at the centre, usually next to the door."
+        title="Enter a mosque code"
+        subtitle="Codes are printed at the mosque, usually next to the door."
       >
         <Input
-          label="Centre code"
+          label="Mosque code"
           placeholder="e.g. RVR001"
           value={code}
           onChangeText={(value) => {
@@ -223,7 +222,7 @@ export default function JoinCentre() {
           hint="Demo codes: RVR001 or FRV002"
         />
         <Button
-          label="Find centre"
+          label="Find mosque"
           onPress={submitCode}
           loading={codeBusy}
           disabled={codeBusy}
@@ -234,13 +233,13 @@ export default function JoinCentre() {
       <Sheet
         visible={sheet === 'unlisted'}
         onClose={() => setSheet('none')}
-        title="Tell us about your centre"
+        title="Tell us about your mosque"
         subtitle="We will approach them. Nothing is shared with members."
       >
         <View style={styles.sheetForm}>
           <Input
-            label="Centre name"
-            placeholder="e.g. Hilltop Community Centre"
+            label="Mosque name"
+            placeholder="e.g. Hilltop Mosque"
             value={unlistedName}
             onChangeText={setUnlistedName}
           />

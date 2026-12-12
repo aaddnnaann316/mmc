@@ -6,7 +6,7 @@ import {
   type StyleProp,
   type ViewStyle,
 } from 'react-native';
-import { colors, fonts, radius, space, type as typeScale } from '@/design/tokens';
+import { colors, fonts, radius, space } from '@/design/tokens';
 import { Text } from './Text';
 
 type Variant = 'primary' | 'outline' | 'ghost';

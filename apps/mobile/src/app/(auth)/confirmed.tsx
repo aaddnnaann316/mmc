@@ -5,7 +5,6 @@ import Animated, {
   Easing,
   useAnimatedStyle,
   useSharedValue,
-  withDelay,
   withTiming,
 } from 'react-native-reanimated';
 import { colors, space } from '@/design/tokens';
@@ -42,7 +41,7 @@ export default function Confirmed() {
           </Text>
           <GoldRule width={48} style={styles.rule} />
           <Text variant="meta" style={styles.sub}>
-            Next, find your centre
+            Next, find your mosque
           </Text>
         </Animated.View>
       </View>

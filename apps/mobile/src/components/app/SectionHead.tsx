@@ -1,6 +1,6 @@
 import { StyleSheet, View } from 'react-native';
 import { colors, space } from '@/design/tokens';
-import { GoldRule, Text } from '@/components/ui';
+import { Text } from '@/components/ui';
 
 type Props = {
   title: string;
@@ -8,40 +8,49 @@ type Props = {
   onAction?: () => void;
 };
 
-/** Section header with the gold hairline that gives the layout its structure. */
+/**
+ * Section header. Option A+C: no full-width rule — a short gold accent beside the
+ * label does the structural work at a fraction of the visual weight.
+ */
 export function SectionHead({ title, action, onAction }: Props) {
   return (
     <View style={styles.wrap}>
-      <View style={styles.row}>
+      <View style={styles.left}>
+        <View style={styles.accent} />
         <Text variant="title" style={styles.title}>
           {title}
         </Text>
-        {action ? (
-          <Text
-            variant="chip"
-            color={colors.goldText}
-            onPress={onAction}
-            accessibilityRole="button"
-            accessibilityLabel={action}
-            suppressHighlighting
-          >
-            {action}
-          </Text>
-        ) : null}
       </View>
-      <GoldRule width="100%" style={styles.rule} />
+      {action ? (
+        <Text
+          variant="chip"
+          color={colors.goldText}
+          onPress={onAction}
+          accessibilityRole="button"
+          accessibilityLabel={action}
+          suppressHighlighting
+        >
+          {action}
+        </Text>
+      ) : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  wrap: { marginTop: space.xl, marginBottom: space.md },
-  row: {
+  wrap: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: space.sm + 2,
+    marginTop: space.xl,
+    marginBottom: space.md,
+  },
+  left: { flexDirection: 'row', alignItems: 'center', gap: space.sm + 2, flex: 1 },
+  accent: {
+    width: 28,
+    height: 2,
+    backgroundColor: colors.goldLine,
+    flexShrink: 0,
   },
   title: { fontSize: 14.5 },
-  rule: { opacity: 0.9 },
 });

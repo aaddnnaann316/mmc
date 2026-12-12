@@ -144,6 +144,22 @@ export async function getVendorsByIds(ids: string[]): Promise<Vendor[]> {
   return vendors.filter((vendor) => ids.includes(vendor.id));
 }
 
+/** Every event within a radius, nearest first. Used by the Events tab. */
+export async function listNearbyEvents(maxMiles = 20): Promise<EventItem[]> {
+  await latency();
+  return events
+    .filter((event) => event.distanceMiles <= maxMiles)
+    .sort((a, b) => a.distanceMiles - b.distanceMiles);
+}
+
+/** Every vendor within a radius, nearest first. */
+export async function listNearbyVendors(maxMiles = 20): Promise<Vendor[]> {
+  await latency(180);
+  return vendors
+    .filter((vendor) => vendor.distanceMiles <= maxMiles)
+    .sort((a, b) => a.distanceMiles - b.distanceMiles);
+}
+
 // ---------------------------------------------------------------- members
 
 export async function listMembers(centreId: string): Promise<Member[]> {

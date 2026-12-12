@@ -20,8 +20,8 @@ export const colors = {
   onPrimary: '#F7FAF0',
 
   // action
-  primary: '#3E6448',
-  primaryPressed: '#33533B',
+  primary: '#0F5A3C',
+  primaryPressed: '#0B452E',
 
   // greens
   pista: '#E9F0DA',
@@ -130,13 +130,3 @@ export const type = {
 export const hairline = 1;
 export const goldRuleHeight = 1;
 export const goldEdgeHeight = 2;
-
-export const shadow = {
-  card: {
-    shadowColor: '#2F3A2E',
-    shadowOpacity: 0.06,
-    shadowRadius: 8,
-    shadowOffset: { width: 0, height: 2 },
-    elevation: 1,
-  },
-} as const;

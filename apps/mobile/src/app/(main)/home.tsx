@@ -9,21 +9,13 @@ import {
   listUpcomingEvents,
   listVendors,
   expressInterest,
-  hasExpressedInterest,
 } from '@/data';
-import type {
-  Centre,
-  EventItem,
-  Member,
-  ScheduleEntry,
-  Vendor,
-} from '@/data/types';
+import type { Centre, EventItem, Member, ScheduleEntry, Vendor } from '@/data/types';
 import { colors, hairline, space } from '@/design/tokens';
 import {
   Badge,
   Button,
   Card,
-  GoldRule,
   ListRow,
   Screen,
   Sheet,
@@ -34,18 +26,14 @@ import {
 } from '@/components/ui';
 import { CentreCard } from '@/components/app/CentreCard';
 import { EventCard } from '@/components/app/EventCard';
-import { MemberRow } from '@/components/app/MemberRow';
+import { MemberRow, ActionBubble } from '@/components/app/MemberRow';
 import { SectionHead } from '@/components/app/SectionHead';
 import { GoldSplash } from '@/components/app/GoldSplash';
+import { StickyHeader } from '@/components/app/StickyHeader';
 
 type SheetKind = 'none' | 'centres' | 'schedule';
 
-function greeting(): string {
-  const hour = new Date().getHours();
-  if (hour < 12) return 'Good morning';
-  if (hour < 18) return 'Good afternoon';
-  return 'Good evening';
-}
+const GREETING = 'Assalaamualaikum wrwb';
 
 function relativeFrom(iso: string): string {
   const minutes = Math.max(1, Math.round((Date.now() - new Date(iso).getTime()) / 60000));
@@ -77,14 +65,13 @@ export default function Home() {
   const load = useCallback(async () => {
     if (!centreId) return;
     setLoading(true);
-    const [centreData, eventData, memberData, vendorData, scheduleData] =
-      await Promise.all([
-        getCentre(centreId),
-        listUpcomingEvents(centreId, 7),
-        listMembers(centreId),
-        listVendors(centreId),
-        getSchedule(centreId),
-      ]);
+    const [centreData, eventData, memberData, vendorData, scheduleData] = await Promise.all([
+      getCentre(centreId),
+      listUpcomingEvents(centreId, 7),
+      listMembers(centreId),
+      listVendors(centreId),
+      getSchedule(centreId),
+    ]);
     setCentre(centreData ?? null);
     setEvents(eventData);
     setMembers(memberData);
@@ -105,7 +92,7 @@ export default function Home() {
   const onExpressInterest = async (member: Member) => {
     await expressInterest(member.id);
     setInterest((current) => ({ ...current, [member.id]: true }));
-    toast.show(`Interest sent to ${member.displayName}. The centre has been notified.`);
+    toast.show(`Interest sent to ${member.displayName}. The mosque has been notified.`);
   };
 
   const approve = async () => {
@@ -116,10 +103,8 @@ export default function Home() {
   if (!centreId || (loading && !centre)) {
     return (
       <Screen>
-        <View style={styles.loadingHead}>
-          <Skeleton height={10} width={140} />
-          <Skeleton height={28} width={220} style={{ marginTop: 14 }} />
-        </View>
+        <Skeleton height={12} width={150} />
+        <Skeleton height={22} width={260} style={{ marginTop: 10 }} />
         <Skeleton height={96} radiusValue={15} style={{ marginTop: space.xl }} />
         <SkeletonList rows={2} />
       </Screen>
@@ -128,43 +113,52 @@ export default function Home() {
 
   const shownMembers = pending ? members.slice(0, 2) : members;
 
+  const todayKey = new Date().toDateString();
+  const todayEvents = events.filter(
+    (event) => new Date(event.startsAt).toDateString() === todayKey,
+  );
+  const upcomingEvents = events.filter(
+    (event) => new Date(event.startsAt).toDateString() !== todayKey,
+  );
+
+  // Frozen header: mosque label + a single-line greeting.
+  const header = (
+    <StickyHeader
+      text={`${GREETING}, ${viewer?.firstName ?? 'there'}`}
+      textColor={pending ? colors.locked : colors.ink}
+    />
+  );
+
   return (
     <>
       <Screen
+        header={header}
         footer={
           <View style={styles.devBar}>
             <Text variant="chip" color={colors.muted} style={styles.devLabel}>
               Demo only
             </Text>
             {pending ? (
-              <Button label="Simulate centre approval" onPress={approve} />
+              <Button label="Simulate mosque approval" onPress={approve} />
             ) : (
               <Button label="Revert to pending" variant="outline" onPress={devRevoke} />
             )}
           </View>
         }
       >
-        <View style={styles.head}>
-          <Text variant="label" color={pending ? colors.locked : colors.goldText}>
-            {centre?.name ?? 'Your centre'}
-          </Text>
-          <Text variant="display" style={styles.greet}>
-            {greeting()},{'\n'}
-            {viewer?.firstName ?? 'there'}
-          </Text>
-          <Text variant="meta" style={styles.sub}>
-            {pending
-              ? 'Request sent · usually answered within a day'
-              : `${events.length} ${events.length === 1 ? 'event' : 'events'} in the next 7 days`}
-          </Text>
-          <GoldRule width={64} style={styles.rule} />
-        </View>
+        <Text variant="meta" style={styles.statusLine}>
+          {pending
+            ? 'Request sent · usually answered within a day'
+            : `${events.length} ${events.length === 1 ? 'event' : 'events'} in the next 7 days`}
+        </Text>
 
         {centre ? (
           <CentreCard
             centre={centre}
             status={pending ? 'pending' : 'vouched'}
+            schedule={schedule}
             onPress={() => setSheet('centres')}
+            onPrayerPress={() => setSheet('schedule')}
           />
         ) : null}
 
@@ -177,7 +171,7 @@ export default function Home() {
               <Pressable
                 onPress={() => setSheet('centres')}
                 accessibilityRole="button"
-                accessibilityLabel="Change centre"
+                accessibilityLabel="Change mosque"
                 hitSlop={8}
               >
                 <Text variant="meta" color={colors.muted} style={styles.underline}>
@@ -189,18 +183,32 @@ export default function Home() {
           </Card>
         ) : null}
 
+        {todayEvents.length > 0 ? (
+          <>
+            <SectionHead title="Today" />
+            {todayEvents.slice(0, 2).map((event, index) => (
+              <EventCard
+                key={event.id}
+                event={event}
+                index={index}
+                vendors={vendorsFor(event.vendorIds)}
+              />
+            ))}
+          </>
+        ) : null}
+
         <SectionHead
-          title="Happening this week"
+          title="Upcoming"
           action="All events"
           onAction={() => router.push('/(main)/events')}
         />
 
-        {events.slice(0, pending ? 2 : 3).map((event) => (
+        {upcomingEvents.slice(0, pending ? 2 : 3).map((event, index) => (
           <EventCard
             key={event.id}
             event={event}
+            index={index + 2}
             vendors={vendorsFor(event.vendorIds)}
-            onPress={() => router.push(`/event/${event.id}`)}
           />
         ))}
 
@@ -211,36 +219,28 @@ export default function Home() {
             key={member.id}
             member={member}
             locked={pending}
-            matched={!!interest[member.id]}
-            onPress={() => void onExpressInterest(member)}
+            actions={
+              pending ? undefined : (
+                <ActionBubble
+                  icon={interest[member.id] ? 'heart' : 'heart-outline'}
+                  label={
+                    interest[member.id]
+                      ? `Interest sent to ${member.displayName}`
+                      : `Express interest in ${member.displayName}`
+                  }
+                  active={!!interest[member.id]}
+                  onPress={() => void onExpressInterest(member)}
+                />
+              )
+            }
           />
         ))}
 
         {pending ? (
           <Text variant="meta" style={styles.hint}>
-            Unlocks when {centre?.name ?? 'your centre'} approves you
+            Unlocks when {centre?.name ?? 'your mosque'} approves you
           </Text>
         ) : null}
-
-        <SectionHead
-          title="Today"
-          action="Full week"
-          onAction={() => setSheet('schedule')}
-        />
-
-        {schedule.slice(0, 4).map((entry) => (
-          <ListRow
-            key={entry.id}
-            title={entry.label}
-            subtitle={entry.estimated ? 'Estimated time' : undefined}
-            right={
-              <Text variant="meta" color={colors.ink}>
-                {entry.startTime}
-              </Text>
-            }
-            onPress={() => setSheet('schedule')}
-          />
-        ))}
 
         <View style={styles.actions}>
           <Button
@@ -249,7 +249,7 @@ export default function Home() {
             onPress={() => router.push('/(main)/events')}
           />
           <Button
-            label="Find a centre near me"
+            label="Find a mosque near me"
             variant="ghost"
             onPress={() => router.push('/join-centre')}
           />
@@ -259,14 +259,14 @@ export default function Home() {
       <Sheet
         visible={sheet === 'centres'}
         onClose={() => setSheet('none')}
-        title="Your centres"
-        subtitle="Trust does not transfer — each centre vouches for you itself."
+        title="Your mosques"
+        subtitle="Trust does not transfer — each mosque vouches for you itself."
       >
         {viewer?.memberships.map((item) => (
           <ListRow
             key={item.centreId}
-            title={item.centreId === 'riverside' ? 'Riverside Community Centre' : item.centreId}
-            subtitle={`${item.role === 'home' ? 'Home centre' : 'Away centre'} · ${
+            title={item.centreId === 'riverside' ? 'Riverside Mosque' : item.centreId}
+            subtitle={`${item.role === 'home' ? 'Home mosque' : 'Away mosque'} · ${
               item.status === 'vouched' ? 'Verified' : 'Awaiting approval'
             }`}
             right={
@@ -278,7 +278,7 @@ export default function Home() {
           />
         ))}
         <Button
-          label="Add another centre"
+          label="Add another mosque"
           variant="outline"
           onPress={() => {
             setSheet('none');
@@ -291,19 +291,15 @@ export default function Home() {
       <Sheet
         visible={sheet === 'schedule'}
         onClose={() => setSheet('none')}
-        title="Centre timings"
-        subtitle="Provided by the centre. Estimated times are computed."
+        title="Mosque timings"
+        subtitle="Provided by the mosque. Estimated times are computed."
       >
         {schedule.map((entry) => (
           <ListRow
             key={entry.id}
             title={entry.label}
             subtitle={
-              entry.estimated
-                ? 'Estimated'
-                : entry.kind === 'prayer'
-                  ? 'Centre provided'
-                  : undefined
+              entry.estimated ? 'Estimated' : entry.kind === 'prayer' ? 'Mosque provided' : undefined
             }
             right={
               <Text variant="meta" color={colors.ink}>
@@ -318,7 +314,7 @@ export default function Home() {
 
       <GoldSplash
         visible={splash}
-        centreName={centre?.name ?? 'Your centre'}
+        centreName={centre?.name ?? 'Your mosque'}
         onDone={() => {
           setSplash(false);
           toast.show('Welcome in.');
@@ -329,10 +325,7 @@ export default function Home() {
 }
 
 const styles = StyleSheet.create({
-  head: { paddingTop: space.md },
-  greet: { marginTop: space.sm, fontSize: 27, lineHeight: 32 },
-  sub: { marginTop: space.sm },
-  rule: { marginTop: space.lg },
+  statusLine: { marginTop: space.md },
   pendingCard: { marginTop: space.md },
   pendingRow: {
     flexDirection: 'row',
@@ -344,7 +337,6 @@ const styles = StyleSheet.create({
   underline: { textDecorationLine: 'underline' },
   hint: { textAlign: 'center', marginTop: space.sm, fontStyle: 'italic' },
   actions: { marginTop: space.xl, gap: space.sm },
-  loadingHead: { paddingTop: space.xl },
   devBar: {
     borderTopWidth: hairline,
     borderTopColor: colors.border,

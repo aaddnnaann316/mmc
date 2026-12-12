@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MMC — header options, prayer times, Hijri strip</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 32px 22px 60px;
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    background: #E7EBE0; color: #2F3A2E;
+  }
+  .wrap { max-width: 1180px; margin: 0 auto; }
+  h1 { font-family: Georgia, serif; font-size: 21px; margin: 0 0 6px; }
+  p.sub { font-size: 13px; color: #66715C; margin: 0 0 30px; line-height: 1.6; max-width: 78ch; }
+
+  .row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 22px; }
+  @media (max-width: 1080px) { .row { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 620px) { .row { grid-template-columns: 1fr; } }
+
+  .col { display: flex; flex-direction: column; align-items: center; }
+  .tag {
+    font-family: Georgia, serif; font-size: 10px; letter-spacing: .14em;
+    text-transform: uppercase; padding: 6px 13px; border-radius: 999px;
+    margin-bottom: 12px; text-align: center;
+  }
+  .t-a { background: #EAF0E2; color: #3F5B33; border: 1px solid #C9D8BC; }
+  .t-b { background: #F6EEDA; color: #6E5A22; border: 1px solid #DCC78C; }
+  .t-c { background: #E4EDE8; color: #2E5244; border: 1px solid #B9D2C6; }
+  .t-d { background: #EDE9F0; color: #4A4063; border: 1px solid #C9C1D6; }
+
+  .phone {
+    width: 258px; border-radius: 26px; background: #FAFBF4;
+    border: 6px solid #2F3A2E; overflow: hidden; position: relative;
+    box-shadow: 0 16px 34px rgba(47,58,46,.16);
+  }
+  .screen { padding-bottom: 44px; }
+
+  /* --- header variants --- */
+  .hdr-a { padding: 14px 14px 0; }
+  .hdr-a .mosque { font-family: Georgia, serif; font-size: 8px; letter-spacing: .2em;
+                   text-transform: uppercase; color: #9A7B2F; }
+  .hdr-a .greet { font-family: Georgia, serif; font-size: 15px; line-height: 19px;
+                  color: #2F3A2E; margin: 5px 0 0; }
+
+  .hdr-b { padding: 10px 14px; background: #FAFBF4; }
+  .hdr-b .line { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+  .hdr-b .mosque { font-family: Georgia, serif; font-size: 8px; letter-spacing: .18em;
+                   text-transform: uppercase; color: #9A7B2F; }
+  .hdr-b .greet { font-family: Georgia, serif; font-size: 11px; color: #2F3A2E; }
+
+  .hdr-c { padding: 10px 14px; background: #FAFBF4;
+           box-shadow: 0 3px 10px rgba(47,58,46,.10); position: relative; z-index: 3; }
+  .hdr-c .mosque { font-family: Georgia, serif; font-size: 8px; letter-spacing: .18em;
+                   text-transform: uppercase; color: #9A7B2F; }
+  .hdr-c .greet { font-family: Georgia, serif; font-size: 11px; color: #2F3A2E; margin-top: 3px; }
+
+  .hdr-d { padding: 10px 14px; background: #FAFBF4; border-bottom: 1px solid #DDE5C9; }
+  .hdr-d .mosque { font-family: Georgia, serif; font-size: 11px; color: #2F3A2E; }
+  .hdr-d .sub2 { font-size: 8px; color: #6E7A63; margin-top: 2px; }
+
+  /* --- content --- */
+  .body { padding: 12px 14px 0; }
+  .card { background: #fff; border: 1px solid #DDE5C9; border-radius: 13px;
+          padding: 12px; margin-bottom: 10px; }
+  .card.gold { border-top: 2px solid #D6C083; }
+  .lbl { font-family: Georgia, serif; font-size: 8px; letter-spacing: .16em;
+         text-transform: uppercase; color: #9A7B2F; margin: 0 0 4px; }
+  .nm { font-family: Georgia, serif; font-size: 12.5px; color: #2F3A2E; margin: 0 0 2px; }
+  .mt { font-size: 9px; color: #6E7A63; margin: 0; }
+  .badge { display: inline-block; font-family: Georgia, serif; font-size: 7px; font-weight: 700;
+           letter-spacing: .12em; text-transform: uppercase; background: #F8F2DE;
+           color: #8A6C22; border: 1px solid #DCC78C; padding: 2px 7px;
+           border-radius: 999px; margin-top: 7px; }
+
+  .ev { background: #fff; border: 1px solid #DDE5C9; border-radius: 13px;
+        padding: 10px; margin-bottom: 8px; display: flex; gap: 9px; align-items: center; }
+  .thumb { width: 34px; height: 44px; border-radius: 5px; background: #E9F0DA;
+           border: 1px solid #DDE5C9; flex: none; }
+  .evt { font-family: Georgia, serif; font-size: 10.5px; margin: 0 0 2px; }
+  .evm { font-size: 8px; color: #6E7A63; margin: 0; }
+
+  /* --- prayer times strip --- */
+  .prayer { display: flex; gap: 4px; margin-top: 10px; border-top: 1px solid #EDF0E5; padding-top: 9px; }
+  .pr { flex: 1; text-align: center; padding: 5px 2px; border-radius: 7px; }
+  .pr .n { font-family: Georgia, serif; font-size: 6.5px; letter-spacing: .1em;
+           text-transform: uppercase; color: #8B957E; display: block; }
+  .pr .t { font-size: 8.5px; color: #2F3A2E; font-weight: 600; display: block; margin-top: 2px; }
+  .pr.now { background: #E9F0DA; border: 1px solid #C9D8B4; }
+  .pr.now .n { color: #3F5B33; }
+  .pr.next { background: #F8F2DE; border: 1px solid #DCC78C; }
+  .pr.next .n { color: #8A6C22; }
+
+  /* --- hijri strip --- */
+  .hijri { display: flex; align-items: center; justify-content: space-between;
+           background: #F8F2DE; border: 1px solid #E5D5A8; border-radius: 10px;
+           padding: 7px 10px; margin-bottom: 10px; }
+  .hijri .h { font-family: Georgia, serif; font-size: 9.5px; color: #6E5A22; }
+  .hijri .g { font-size: 8px; color: #8A7B4A; }
+  .hijri .chev { font-size: 8px; color: #8A6C22; }
+
+  .cal { background: #fff; border: 1px solid #DDE5C9; border-radius: 11px; padding: 9px; }
+  .cal .m { font-family: Georgia, serif; font-size: 9px; text-align: center; color: #2F3A2E; margin-bottom: 6px; }
+  .grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
+  .d { font-size: 6.5px; text-align: center; color: #9AA48D; padding: 3px 0; border-radius: 4px; }
+  .d.on { background: #E9F0DA; color: #2F3A2E; font-weight: 700; }
+
+  .notes { font-size: 10.5px; line-height: 1.55; color: #4E5A46; margin-top: 14px; width: 258px; }
+  .notes b { display: block; margin-bottom: 3px; color: #2F3A2E; }
+  .notes .good { color: #3F5B33; }
+  .notes .bad { color: #8A4B3A; }
+
+  .footer-note { margin-top: 34px; padding: 14px 16px; background: #F8F5E8;
+                 border-left: 3px solid #C9AE64; border-radius: 8px;
+                 font-size: 12px; line-height: 1.6; max-width: 80ch; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Header options — and two additions you asked for</h1>
+  <p class="sub">
+    Four ways to handle the top of a tab. All four remove the "wall": none use a full-width
+    border. Pick one, and I will apply it to Home, Marriage and Events identically.
+  </p>
+
+  <div class="row">
+
+    <!-- A: no header -->
+    <div class="col">
+      <div class="tag t-a">A — No header bar</div>
+      <div class="phone">
+        <div class="screen">
+          <div class="hdr-a">
+            <div class="mosque">Riverside Mosque</div>
+            <div class="greet">Assalaamualaikum wrwb, Adam</div>
+          </div>
+          <div class="body">
+            <div class="hijri">
+              <div>
+                <div class="h">1 Jumādá al-ākhirah 1448</div>
+                <div class="g">(12 December 2026)</div>
+              </div>
+              <div class="chev">▾</div>
+            </div>
+            <div class="card gold">
+              <div class="lbl">Your mosque</div>
+              <div class="nm">Riverside Mosque</div>
+              <div class="mt">Jersey City · 412 members</div>
+              <div class="prayer">
+                <div class="pr"><span class="n">Fajr</span><span class="t">5:42</span></div>
+                <div class="pr"><span class="n">Dhuhr</span><span class="t">12:15</span></div>
+                <div class="pr now"><span class="n">Asr</span><span class="t">3:30</span></div>
+                <div class="pr"><span class="n">Maghrib</span><span class="t">4:38</span></div>
+                <div class="pr next"><span class="n">Isha</span><span class="t">6:05</span></div>
+              </div>
+            </div>
+            <div class="ev"><div class="thumb"></div><div><div class="evt">Evening Tafsir Circle</div><div class="evm">Today · 2.1 mi</div></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="notes">
+        <b>Nothing pinned.</b> The greeting scrolls away with the content.
+        <span class="good">Cleanest, no wall at all.</span>
+        <span class="bad">You lose the mosque name once you scroll.</span>
+      </div>
+    </div>
+
+    <!-- B: slim bar, no shadow -->
+    <div class="col">
+      <div class="tag t-b">B — Slim bar, no shadow</div>
+      <div class="phone">
+        <div class="screen">
+          <div class="hdr-b">
+            <div class="line">
+              <div class="mosque">Riverside</div>
+              <div class="greet">Assalaamualaikum, Adam</div>
+            </div>
+          </div>
+          <div class="body">
+            <div class="hijri">
+              <div>
+                <div class="h">1 Jumādá al-ākhirah 1448</div>
+                <div class="g">(12 December 2026)</div>
+              </div>
+              <div class="chev">▾</div>
+            </div>
+            <div class="card gold">
+              <div class="lbl">Your mosque</div>
+              <div class="nm">Riverside Mosque</div>
+              <div class="mt">Jersey City · 412 members</div>
+              <div class="prayer">
+                <div class="pr"><span class="n">Fajr</span><span class="t">5:42</span></div>
+                <div class="pr"><span class="n">Dhuhr</span><span class="t">12:15</span></div>
+                <div class="pr now"><span class="n">Asr</span><span class="t">3:30</span></div>
+                <div class="pr"><span class="n">Maghrib</span><span class="t">4:38</span></div>
+                <div class="pr next"><span class="n">Isha</span><span class="t">6:05</span></div>
+              </div>
+            </div>
+            <div class="ev"><div class="thumb"></div><div><div class="evt">Evening Tafsir Circle</div><div class="evm">Today · 2.1 mi</div></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="notes">
+        <b>One 34px line.</b> Mosque name and greeting share a row; no border, no shadow —
+        separation comes from spacing alone.
+        <span class="good">Always oriented, almost no visual weight.</span>
+      </div>
+    </div>
+
+    <!-- C: shadow on scroll -->
+    <div class="col">
+      <div class="tag t-c">C — Shadow only when scrolled</div>
+      <div class="phone">
+        <div class="screen">
+          <div class="hdr-c">
+            <div class="mosque">Riverside Mosque</div>
+            <div class="greet">Assalaamualaikum wrwb, Adam</div>
+          </div>
+          <div class="body">
+            <div class="hijri">
+              <div>
+                <div class="h">1 Jumādá al-ākhirah 1448</div>
+                <div class="g">(12 December 2026)</div>
+              </div>
+              <div class="chev">▾</div>
+            </div>
+            <div class="card gold">
+              <div class="lbl">Your mosque</div>
+              <div class="nm">Riverside Mosque</div>
+              <div class="mt">Jersey City · 214 members</div>
+              <div class="prayer">
+                <div class="pr"><span class="n">Fajr</span><span class="t">5:42</span></div>
+                <div class="pr"><span class="n">Dhuhr</span><span class="t">12:15</span></div>
+                <div class="pr now"><span class="n">Asr</span><span class="t">3:30</span></div>
+                <div class="pr"><span class="n">Maghrib</span><span class="t">4:38</span></div>
+                <div class="pr next"><span class="n">Isha</span><span class="t">6:05</span></div>
+              </div>
+            </div>
+            <div class="ev"><div class="thumb"></div><div><div class="evt">Evening Tafsir Circle</div><div class="evm">Today · 2.1 mi</div></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="notes">
+        <b>Shown mid-scroll.</b> At rest there is no shadow; once content slides under,
+        a soft shadow fades in. Most polished, needs a scroll listener.
+        <span class="good">Invisible until it earns its place.</span>
+      </div>
+    </div>
+
+    <!-- D: mosque name only -->
+    <div class="col">
+      <div class="tag t-d">D — No greeting in header</div>
+      <div class="phone">
+        <div class="screen">
+          <div class="hdr-d">
+            <div class="mosque">Riverside Mosque</div>
+            <div class="sub2">Jersey City · 412 members</div>
+          </div>
+          <div class="body">
+            <div class="hijri">
+              <div>
+                <div class="h">1 Jumādá al-ākhirah 1448</div>
+                <div class="g">(12 December 2026)</div>
+              </div>
+              <div class="chev">▾</div>
+            </div>
+            <div class="card gold">
+              <div class="lbl">Assalaamualaikum wrwb, Adam</div>
+              <div class="nm">Next prayer · Asr</div>
+              <div class="mt">In 42 minutes · 3:30 PM</div>
+              <div class="prayer">
+                <div class="pr"><span class="n">Fajr</span><span class="t">5:42</span></div>
+                <div class="pr"><span class="n">Dhuhr</span><span class="t">12:15</span></div>
+                <div class="pr now"><span class="n">Asr</span><span class="t">3:30</span></div>
+                <div class="pr"><span class="n">Maghrib</span><span class="t">4:38</span></div>
+                <div class="pr next"><span class="n">Isha</span><span class="t">6:05</span></div>
+              </div>
+            </div>
+            <div class="ev"><div class="thumb"></div><div><div class="evt">Evening Tafsir Circle</div><div class="evm">Today · 2.1 mi</div></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="notes">
+        <b>Header is identity, not greeting.</b> The salaam moves onto the mosque card,
+        where the next prayer time lives. Header becomes purely structural.
+      </div>
+    </div>
+
+  </div>
+
+  <div class="footer-note">
+    <strong>Also shown in every mock:</strong> the Hijri strip with the Gregorian date in
+    braces and a chevron for the month calendar, and prayer times as a compact row inside
+    the "Your mosque" card — <em>current</em> prayer highlighted in pista, <em>next</em> in gold.
+  </div>
+</div>
+</body>
+</html>
