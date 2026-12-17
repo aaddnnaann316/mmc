@@ -12,6 +12,8 @@ type Props = {
   /** Left-hand text: the salaam on Home, a section title elsewhere. */
   text: string;
   textColor?: string;
+  /** Small italic note beside the title, e.g. "42 days left". */
+  hint?: string;
 };
 
 /**
@@ -21,21 +23,28 @@ type Props = {
  * header carries only what changes per tab. Separation from the content is a short
  * gradient rather than a shadow or border: no edge, so nothing reads as a block.
  */
-export function StickyHeader({ text, textColor = colors.ink }: Props) {
+export function StickyHeader({ text, textColor = colors.ink, hint }: Props) {
   const [calendarOpen, setCalendarOpen] = useState(false);
 
   return (
     <>
       <View style={styles.wrap}>
         <View style={styles.header}>
-          <Text
-            style={[styles.text, { color: textColor }]}
-            numberOfLines={1}
-            adjustsFontSizeToFit
-            minimumFontScale={0.75}
-          >
-            {text}
-          </Text>
+          <View style={styles.left}>
+            <Text
+              style={[styles.text, { color: textColor }]}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.75}
+            >
+              {text}
+            </Text>
+            {hint ? (
+              <Text style={styles.hint} numberOfLines={1}>
+                {hint}
+              </Text>
+            ) : null}
+          </View>
 
           <Pressable
             onPress={() => setCalendarOpen(true)}
@@ -76,12 +85,26 @@ const styles = StyleSheet.create({
     paddingBottom: space.sm,
     minHeight: 40,
   },
+  left: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    gap: 8,
+    flexShrink: 1,
+  },
   text: {
     fontFamily: fonts.serif,
     fontSize: 15.5,
     lineHeight: 20,
     letterSpacing: 0.1,
     flexShrink: 1,
+  },
+  hint: {
+    fontFamily: fonts.serif,
+    fontStyle: 'italic',
+    fontSize: 10.5,
+    color: colors.muted,
+    letterSpacing: 0.1,
+    flexShrink: 0,
   },
   datePill: {
     flexDirection: 'row',

@@ -11,4 +11,5 @@ export { ListRow } from './ListRow';
 export { EmptyState } from './EmptyState';
 export { Skeleton, SkeletonList } from './Skeleton';
 export { Sheet } from './Sheet';
+export { Select } from './Select';
 export { ToastProvider, useToast } from './Toast';

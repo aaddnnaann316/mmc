@@ -34,6 +34,8 @@ export type Member = {
   curatorNote: string;
   mutualConnections: number;
   vouched: boolean;
+  /** Subscriber tick — payment status, separate from mosque verification. */
+  subscriber?: boolean;
 };
 
 export type Vendor = {
@@ -104,4 +106,52 @@ export type Viewer = {
   tier: AccessTier;
   centreId: string | null;
   memberships: Membership[];
+};
+
+// ---------------------------------------------------------------- v2 additions
+
+export type OnboardingType = 'mosque' | 'vendor';
+
+export type OnboardingSubmission = {
+  id: string;
+  type: OnboardingType;
+  name: string;
+  subcategory: string;
+  zip: string;
+  city: string;
+  contactName: string;
+  role: string;
+  email: string;
+  website?: string;
+  status: 'pending' | 'approved';
+  approvedBy?: string;
+  createdAt: string;
+};
+
+export type IntroRequest = {
+  id: string;
+  direction: 'sent' | 'received';
+  memberId: string;
+  template: string;
+  status: 'awaiting' | 'mutual' | 'declined';
+  createdAt: string;
+};
+
+export type GivingCause = {
+  id: string;
+  title: string;
+  centreId: string;
+  blurb: string;
+};
+
+export type VendorMosqueRequest = {
+  centreId: string;
+  status: 'pending' | 'approved' | 'declined';
+  requestedAt: string;
+  declinedAt?: string;
+};
+
+export type VendorEventInterest = {
+  eventId: string;
+  status: 'interested';
 };

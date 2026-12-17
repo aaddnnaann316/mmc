@@ -1,13 +1,21 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import {
   listCentres,
+  listGivingCauses,
   listNearbyEvents,
   listNearbyVendors,
   searchAll,
 } from '@/data';
-import type { Centre, EventItem, SearchResults, Vendor } from '@/data/types';
+import type {
+  Centre,
+  EventItem,
+  GivingCause,
+  SearchResults,
+  Vendor,
+} from '@/data/types';
 import { colors, hairline, radius, space } from '@/design/tokens';
 import {
   EmptyState,
@@ -33,19 +41,23 @@ export default function Events() {
   const [events, setEvents] = useState<EventItem[]>([]);
   const [vendors, setVendors] = useState<Vendor[]>([]);
   const [centres, setCentres] = useState<Centre[]>([]);
+  const [causes, setCauses] = useState<GivingCause[]>([]);
+  const [popover, setPopover] = useState<GivingCause | null>(null);
   const [results, setResults] = useState<SearchResults | null>(null);
   const [filter, setFilter] = useState<'all' | string>('all');
 
   const load = useCallback(async () => {
     setLoading(true);
-    const [eventData, vendorData, centreData] = await Promise.all([
+    const [eventData, vendorData, centreData, causeData] = await Promise.all([
       listNearbyEvents(20),
       listNearbyVendors(20),
       listCentres(),
+      listGivingCauses(),
     ]);
     setEvents(eventData);
     setVendors(vendorData);
     setCentres(centreData);
+    setCauses(causeData);
     setLoading(false);
   }, []);
 
@@ -76,6 +88,11 @@ export default function Events() {
       ids.map((id) => map.get(id)).filter((item): item is Vendor => Boolean(item));
   }, [vendors]);
 
+  const centreName = useMemo(() => {
+    const map = new Map(centres.map((centre) => [centre.id, centre.name]));
+    return (id: string) => map.get(id) ?? '';
+  }, [centres]);
+
   /** Mosques that actually have events, grouped, filtered by the chip row. */
   const groups = useMemo(() => {
     const pool = filter === 'all' ? centres : centres.filter((centre) => centre.id === filter);
@@ -95,10 +112,10 @@ export default function Events() {
     results.vendors.length === 0 &&
     results.centres.length === 0;
 
-  const chips = [{ id: 'all', label: 'All' }, ...centres.map((centre) => ({
-    id: centre.id,
-    label: shortName(centre.name),
-  }))];
+  const chips = [
+    { id: 'all', label: 'All' },
+    ...centres.map((centre) => ({ id: centre.id, label: shortName(centre.name) })),
+  ];
 
   return (
     <Screen header={<StickyHeader text="Events" />}>
@@ -262,8 +279,68 @@ export default function Events() {
           <Text variant="meta" style={styles.footnote}>
             Vendors are introduced by the mosque. They cannot contact you directly.
           </Text>
+
+          <SectionHead title="Giving" />
+          {causes.map((cause) => (
+            <View key={cause.id} style={styles.causeCard}>
+              <View style={styles.causeHead}>
+                <Text variant="title" style={styles.causeTitle}>
+                  {cause.title}
+                </Text>
+                <Text variant="meta" numberOfLines={1}>
+                  {centreName(cause.centreId)}
+                </Text>
+              </View>
+              <Text variant="meta" style={styles.causeBlurb}>
+                {cause.blurb}
+              </Text>
+              <Pressable
+                onPress={() => setPopover(cause)}
+                accessibilityRole="button"
+                accessibilityLabel={`Support ${cause.title}`}
+                style={({ pressed }) => [styles.support, pressed && styles.chipPressed]}
+              >
+                <Text variant="chip" color={colors.goldText}>
+                  Support
+                </Text>
+                <Ionicons name="open-outline" size={12} color={colors.goldText} />
+              </Pressable>
+            </View>
+          ))}
+          <Text variant="meta" style={styles.footnote}>
+            Donations go directly to the mosque’s own page. The platform takes nothing.
+          </Text>
         </>
       )}
+
+      <Modal
+        visible={!!popover}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setPopover(null)}
+      >
+        <Pressable style={styles.backdrop} onPress={() => setPopover(null)}>
+          <View style={styles.popover}>
+            <Ionicons name="information-circle-outline" size={22} color={colors.goldText} />
+            <Text variant="title" style={styles.popoverTitle}>
+              You are being redirected
+            </Text>
+            <Text variant="meta" style={styles.popoverBody}>
+              This is a demo — the page does not open and no money moves.
+            </Text>
+            <Pressable
+              onPress={() => setPopover(null)}
+              accessibilityRole="button"
+              accessibilityLabel="Close"
+              style={styles.popoverButton}
+            >
+              <Text variant="chip" color={colors.onPrimary}>
+                OK
+              </Text>
+            </Pressable>
+          </View>
+        </Pressable>
+      </Modal>
     </Screen>
   );
 }
@@ -285,4 +362,54 @@ const styles = StyleSheet.create({
   chipActive: { borderColor: colors.goldMid, backgroundColor: colors.goldWash },
   chipPressed: { opacity: 0.7 },
   footnote: { marginTop: space.lg, fontStyle: 'italic', textAlign: 'center' },
+
+  causeCard: {
+    backgroundColor: colors.card,
+    borderWidth: hairline,
+    borderColor: colors.border,
+    borderRadius: radius.lg,
+    padding: space.lg,
+    marginBottom: space.sm + 2,
+    gap: space.sm,
+  },
+  causeHead: { gap: 2 },
+  causeTitle: { fontSize: 15 },
+  causeBlurb: { lineHeight: 17 },
+  support: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    alignSelf: 'flex-start',
+    borderWidth: hairline,
+    borderColor: colors.goldLine,
+    borderRadius: radius.pill,
+    paddingHorizontal: space.md,
+    paddingVertical: 6,
+    marginTop: 2,
+  },
+
+  backdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(47,58,46,0.35)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: space.xl,
+  },
+  popover: {
+    backgroundColor: colors.surface,
+    borderRadius: radius.lg,
+    padding: space.xl,
+    maxWidth: 300,
+    alignItems: 'center',
+    gap: space.sm,
+  },
+  popoverTitle: { textAlign: 'center' },
+  popoverBody: { textAlign: 'center' },
+  popoverButton: {
+    marginTop: space.sm,
+    backgroundColor: colors.primary,
+    borderRadius: radius.pill,
+    paddingHorizontal: space.xl,
+    paddingVertical: 8,
+  },
 });

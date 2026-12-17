@@ -7,7 +7,7 @@ import {
   StyleSheet,
   View,
 } from 'react-native';
-import { router } from 'expo-router';
+import { router, type Href } from 'expo-router';
 import Animated, {
   Easing,
   useAnimatedStyle,
@@ -158,6 +158,17 @@ export default function Welcome() {
           ))}
         </View>
         <Button label={last ? 'Continue' : 'Next'} onPress={advance} />
+        <Pressable
+          onPress={() => router.push('/onboarding' as unknown as Href)}
+          accessibilityRole="button"
+          accessibilityLabel="List your mosque or business"
+          hitSlop={8}
+          style={styles.onboardLink}
+        >
+          <Text variant="meta" color={colors.goldText}>
+            List your mosque or business
+          </Text>
+        </Pressable>
       </View>
     </Screen>
   );
@@ -188,6 +199,7 @@ const styles = StyleSheet.create({
   rule: { marginTop: space.lg, marginBottom: space.lg },
   body: { marginTop: space.lg, maxWidth: 320 },
   footer: { paddingHorizontal: space.lg, gap: space.lg },
+  onboardLink: { alignItems: 'center' },
   dots: { flexDirection: 'row', justifyContent: 'center', gap: 7 },
   dot: {
     width: 6,

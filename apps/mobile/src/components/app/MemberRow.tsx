@@ -12,6 +12,10 @@ type Props = {
   locked?: boolean;
   /** Small bubble actions stacked on the right. */
   actions?: ReactNode;
+  /** Photos unlock only once both parties have agreed. */
+  photosUnlocked?: boolean;
+  /** Subscriber tick is a Marriage-only signal; leave off elsewhere. */
+  showSubscriberTick?: boolean;
 };
 
 /** Circular icon button used inside cards. */
@@ -48,7 +52,13 @@ export function ActionBubble({
   );
 }
 
-export function MemberRow({ member, locked = false, actions }: Props) {
+export function MemberRow({
+  member,
+  locked = false,
+  actions,
+  photosUnlocked = false,
+  showSubscriberTick = false,
+}: Props) {
   const [open, setOpen] = useState(false);
 
   if (locked) {
@@ -95,9 +105,19 @@ export function MemberRow({ member, locked = false, actions }: Props) {
         <Avatar initials={member.initials} />
 
         <View style={styles.main}>
-          <Text variant="title" style={styles.name} numberOfLines={1}>
-            {member.displayName}
-          </Text>
+          <View style={styles.nameRow}>
+            <Text variant="title" style={styles.name} numberOfLines={1}>
+              {member.displayName}
+            </Text>
+            {showSubscriberTick && member.subscriber ? (
+              <Ionicons
+                name="checkmark-circle"
+                size={13}
+                color={colors.goldText}
+                accessibilityLabel="Subscribed member"
+              />
+            ) : null}
+          </View>
           <Text variant="meta" numberOfLines={1}>
             {member.age} · {member.mutualConnections} mutual
           </Text>
@@ -126,6 +146,37 @@ export function MemberRow({ member, locked = false, actions }: Props) {
               {member.mutualConnections} mutual
             </Text>
           </View>
+
+          <View style={styles.photos}>
+            {[1, 2, 3].map((number) => (
+              <View
+                key={number}
+                style={[
+                  styles.photoTile,
+                  photosUnlocked ? styles.photoTileOpen : styles.photoTileLocked,
+                ]}
+              >
+                <Ionicons
+                  name={photosUnlocked ? 'person-outline' : 'lock-closed-outline'}
+                  size={16}
+                  color={photosUnlocked ? colors.primary : colors.locked}
+                />
+                <Text
+                  variant="chip"
+                  color={photosUnlocked ? colors.primary : colors.locked}
+                  style={styles.photoLabel}
+                >
+                  Pic {number}
+                </Text>
+              </View>
+            ))}
+          </View>
+
+          {!photosUnlocked ? (
+            <Text variant="meta" style={styles.photoHint}>
+              Photos unlock when you both agree.
+            </Text>
+          ) : null}
         </View>
       ) : null}
     </View>
@@ -192,4 +243,19 @@ const styles = StyleSheet.create({
   },
   note: { fontStyle: 'italic' },
   detailRow: { flexDirection: 'row', gap: space.md, flexWrap: 'wrap' },
+  nameRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  photos: { flexDirection: 'row', gap: space.sm, marginTop: space.sm },
+  photoTile: {
+    flex: 1,
+    aspectRatio: 1,
+    borderRadius: radius.md,
+    borderWidth: hairline,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 4,
+  },
+  photoTileOpen: { backgroundColor: colors.pista, borderColor: colors.pistaDeep },
+  photoTileLocked: { backgroundColor: colors.lockedSurface, borderColor: colors.pistaDeep },
+  photoLabel: { fontSize: 7.5 },
+  photoHint: { marginTop: space.xs },
 });

@@ -1,6 +1,7 @@
 import type {
   Centre,
   EventItem,
+  GivingCause,
   Member,
   ScheduleEntry,
   SubscriptionPlan,
@@ -260,6 +261,112 @@ export const events: EventItem[] = [
     vendorIds: ['alnoor-books'],
     distanceMiles: 18.2,
   },
+  {
+    id: 'career-paths',
+    centreId: 'riverside',
+    title: 'Career Pathways Workshop',
+    description:
+      'CV reviews, interview practice and a panel of members working in hiring. Bring a draft CV if you have one.',
+    startsAt: at(8, 18, 0),
+    durationMinutes: 120,
+    venue: 'Room 2',
+    seatsLeft: 30,
+    vendorIds: [],
+    distanceMiles: 2.1,
+  },
+  {
+    id: 'quran-intensive',
+    centreId: 'riverside',
+    title: 'Weekend Qur’an Intensive',
+    description:
+      'A focused weekend of recitation and tajweed for adults. Registration covers both days and materials.',
+    startsAt: at(10, 10, 0),
+    durationMinutes: 300,
+    venue: 'Main hall',
+    seatsLeft: 25,
+    vendorIds: ['alnoor-books'],
+    seekingVendors: true,
+    distanceMiles: 2.1,
+  },
+  {
+    id: 'stem-kids',
+    centreId: 'fairview',
+    title: 'STEM for Kids',
+    description:
+      'Hands-on science and robotics for ages 8 to 14, run by volunteer engineers from the community.',
+    startsAt: at(8, 11, 0),
+    durationMinutes: 180,
+    venue: 'Fairview Hall',
+    seatsLeft: 40,
+    vendorIds: [],
+    distanceMiles: 6.4,
+  },
+  {
+    id: 'hadith-series',
+    centreId: 'fairview',
+    title: 'Hadith Study Series',
+    description:
+      'A weekly evening circle reading and discussing selected hadith with the imam.',
+    startsAt: at(11, 19, 0),
+    durationMinutes: 90,
+    venue: 'Fairview Hall',
+    seatsLeft: 35,
+    vendorIds: [],
+    distanceMiles: 6.4,
+  },
+  {
+    id: 'school-drive',
+    centreId: 'cedargrove',
+    title: 'Back to School Drive',
+    description:
+      'Collecting backpacks, stationery and uniforms for families in the area. Drop-off and volunteer spots available.',
+    startsAt: at(12, 10, 0),
+    durationMinutes: 240,
+    venue: 'Cedar Grove office',
+    seatsLeft: 60,
+    vendorIds: [],
+    distanceMiles: 14.8,
+  },
+  {
+    id: 'marriage-workshop',
+    centreId: 'cedargrove',
+    title: 'Marriage & Family Workshop',
+    description:
+      'A practical session on communication, expectations and the marriage process, led by a counsellor.',
+    startsAt: at(13, 17, 0),
+    durationMinutes: 120,
+    venue: 'Cedar Grove hall',
+    seatsLeft: 30,
+    vendorIds: [],
+    distanceMiles: 14.8,
+  },
+  {
+    id: 'zakat-clinic',
+    centreId: 'hilltop',
+    title: 'Zakat Clinic',
+    description:
+      'One-to-one help working out your zakat. Drop in; a volunteer will go through the calculation with you.',
+    startsAt: at(9, 14, 0),
+    durationMinutes: 180,
+    venue: 'Hilltop courtyard',
+    seatsLeft: 50,
+    vendorIds: [],
+    distanceMiles: 18.2,
+  },
+  {
+    id: 'youth-stem',
+    centreId: 'hilltop',
+    title: 'Youth STEM Lab',
+    description:
+      'After-school coding and electronics for teens. Laptops provided; no experience needed.',
+    startsAt: at(14, 16, 0),
+    durationMinutes: 120,
+    venue: 'Hilltop community room',
+    seatsLeft: 24,
+    vendorIds: ['bindra-sound'],
+    seekingVendors: true,
+    distanceMiles: 18.2,
+  },
 ];
 
 export const members: Member[] = [
@@ -273,6 +380,7 @@ export const members: Member[] = [
       'Family has been with the mosque for years. Quiet, thoughtful, works in healthcare.',
     mutualConnections: 2,
     vouched: true,
+    subscriber: true,
   },
   {
     id: 'm-bilal',
@@ -295,6 +403,7 @@ export const members: Member[] = [
       'Recently moved back to Jersey City. Teaches at the weekend school.',
     mutualConnections: 3,
     vouched: true,
+    subscriber: true,
   },
   {
     id: 'm-yusuf',
@@ -306,6 +415,7 @@ export const members: Member[] = [
       'Runs the youth leadership workshop. Family known to the mosque since 2004.',
     mutualConnections: 2,
     vouched: true,
+    subscriber: true,
   },
   {
     id: 'm-zainab',
@@ -326,6 +436,7 @@ export const members: Member[] = [
     curatorNote: 'Runs the weekend school. Thoughtful and well regarded by parents.',
     mutualConnections: 4,
     vouched: true,
+    subscriber: true,
   },
   {
     id: 'm-omar',
@@ -347,6 +458,7 @@ export const members: Member[] = [
       'Runs his family business in the city. Known to the mosque through the Friday volunteer rota.',
     mutualConnections: 2,
     vouched: true,
+    subscriber: true,
   },
   {
     id: 'm-khadija',
@@ -380,6 +492,7 @@ export const members: Member[] = [
       'Moved from Michigan two years ago. Active in the weekend school and the kitchen.',
     mutualConnections: 2,
     vouched: true,
+    subscriber: true,
   },
   {
     id: 'm-tariq',
@@ -461,3 +574,94 @@ export const eventTemplates = [
   'Tell me about the speaker or workshop',
   'Is it suitable for children?',
 ];
+
+// ---------------------------------------------------------------- v2 additions
+
+/** Six prepared introduction notes. No typing — pick one. */
+export const introTemplates = [
+  'We seem to share a lot — I’d welcome an introduction.',
+  'Our families may share similar values. Would you be open to talking?',
+  'We have a couple of mutual connections — I’d be glad to be introduced.',
+  'Assalaamualaikum — I’d value the chance to learn more about you.',
+  'Your profile resonated with me. I’d like to explore this further.',
+  'If you’re open to it, I’d like to know more about your family and your deen.',
+];
+
+/** Named giving causes — showcase only, no money moves through the app. */
+export const givingCauses: GivingCause[] = [
+  {
+    id: 'riverside-zakat',
+    title: 'Zakat Fund',
+    centreId: 'riverside',
+    blurb: 'Distributed to eligible families in Hudson County through the mosque’s zakat committee.',
+  },
+  {
+    id: 'riverside-building',
+    title: 'Building Fund',
+    centreId: 'riverside',
+    blurb: 'Roof repairs and a new ablution area for the main hall.',
+  },
+  {
+    id: 'fairview-relief',
+    title: 'Winter Relief',
+    centreId: 'fairview',
+    blurb: 'Warm clothing and food parcels for local households through the winter.',
+  },
+  {
+    id: 'cedargrove-school',
+    title: 'School Support',
+    centreId: 'cedargrove',
+    blurb: 'Backpacks, stationery and tuition help for families in the area.',
+  },
+  {
+    id: 'hilltop-meals',
+    title: 'Community Meals',
+    centreId: 'hilltop',
+    blurb: 'Weekly hot meals for anyone in the neighbourhood who needs one.',
+  },
+  {
+    id: 'fairview-sadaqah',
+    title: 'Sadaqah Fund',
+    centreId: 'fairview',
+    blurb: 'General charity for urgent needs the mosque is made aware of.',
+  },
+];
+
+/** Sub-categories by onboarding type. */
+export const onboardingSubcategories: Record<'mosque' | 'vendor', string[]> = {
+  mosque: ['Mosque', 'Islamic centre', 'Community centre', 'Other'],
+  vendor: [
+    'Catering',
+    'Photography',
+    'Audio & lighting',
+    'Books & gifts',
+    'Bakery',
+    'Henna & décor',
+    'Other',
+  ],
+};
+
+/** Contact roles differ by who the organisation is. */
+export const contactRoles: Record<'mosque' | 'vendor', string[]> = {
+  mosque: ['Imam', 'Trustee', 'Secretary', 'Events lead', 'Volunteer', 'Other'],
+  vendor: ['Owner', 'Manager', 'Events lead', 'Sales', 'Head chef', 'Photographer', 'Other'],
+};
+
+/** Small offline ZIP → city table for the demo. Unknown ZIPs fall back to "City". */
+export const zipCities: Record<string, string> = {
+  '07302': 'Jersey City',
+  '07030': 'Hoboken',
+  '07002': 'Bayonne',
+  '07102': 'Newark',
+  '07104': 'Newark',
+  '08817': 'Edison',
+  '08854': 'Piscataway',
+  '08901': 'New Brunswick',
+  '07501': 'Paterson',
+  '07055': 'Passaic',
+  '07901': 'Summit',
+  '07090': 'Westfield',
+  '10001': 'New York',
+  '11201': 'Brooklyn',
+  '10451': 'Bronx',
+};

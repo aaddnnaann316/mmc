@@ -64,6 +64,7 @@ export function EventCard({ event, vendors = [], muted = false, index = 0 }: Pro
         <View style={styles.body}>
           <View style={styles.chip}>
             <Badge label={formatWhen(event.startsAt)} tone={muted ? 'muted' : 'pista'} />
+            {event.seekingVendors ? <Badge label="Seeking vendors" tone="gold" /> : null}
           </View>
           <Text variant="title" style={styles.title} numberOfLines={2}>
             {event.title}
@@ -148,7 +149,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.pista,
   },
   body: { flex: 1 },
-  chip: { marginBottom: space.sm },
+  chip: { marginBottom: space.sm, flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   title: { fontSize: 15, marginBottom: 3 },
   details: {
     paddingHorizontal: space.lg,

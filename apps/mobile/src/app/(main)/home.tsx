@@ -45,7 +45,7 @@ function relativeFrom(iso: string): string {
 }
 
 export default function Home() {
-  const { viewer, devVouch, devRevoke } = useAuth();
+  const { viewer, devVouch, devRevoke, signOut } = useAuth();
   const toast = useToast();
 
   const [centre, setCentre] = useState<Centre | null>(null);
@@ -133,18 +133,6 @@ export default function Home() {
     <>
       <Screen
         header={header}
-        footer={
-          <View style={styles.devBar}>
-            <Text variant="chip" color={colors.muted} style={styles.devLabel}>
-              Demo only
-            </Text>
-            {pending ? (
-              <Button label="Simulate mosque approval" onPress={approve} />
-            ) : (
-              <Button label="Revert to pending" variant="outline" onPress={devRevoke} />
-            )}
-          </View>
-        }
       >
         <Text variant="meta" style={styles.statusLine}>
           {pending
@@ -254,6 +242,18 @@ export default function Home() {
             onPress={() => router.push('/join-centre')}
           />
         </View>
+
+        <View style={styles.devBar}>
+          <Text variant="chip" color={colors.muted} style={styles.devLabel}>
+            Demo only
+          </Text>
+          {pending ? (
+            <Button label="Simulate mosque approval" onPress={approve} />
+          ) : (
+            <Button label="Revert to pending" variant="outline" onPress={devRevoke} />
+          )}
+          <Button label="Sign out" variant="ghost" onPress={() => void signOut()} />
+        </View>
       </Screen>
 
       <Sheet
@@ -340,11 +340,9 @@ const styles = StyleSheet.create({
   devBar: {
     borderTopWidth: hairline,
     borderTopColor: colors.border,
-    paddingHorizontal: space.lg,
-    paddingTop: space.sm,
-    paddingBottom: space.sm,
+    paddingTop: space.lg,
+    marginTop: space.xl,
     gap: space.sm,
-    backgroundColor: colors.surface,
   },
   devLabel: { textAlign: 'center' },
   sheetAction: { marginTop: space.lg },

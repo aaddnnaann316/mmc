@@ -13,6 +13,72 @@ holds the *trail*.
 
 ## Entries
 
+### 2026-12-17 — Session 4: v2 — payments, introductions, onboarding, giving
+
+**Context.** v2 built on branch `v2` off `main`. Still a demo: mock data, mock auth,
+no money, no backend. The conversation started as five ideas and ended as a settled
+scope; the build followed in five phases (subscription, marriage flow, events/giving,
+onboarding, vendor workspace).
+
+#### Decisions
+
+| ID | Decision | Rationale | Made by |
+|---|---|---|---|
+| **D46** | **v2 stays a demo build** — no backend, no live services | Founder: "we are not going towards live building until I explicitly tell so" | Founder |
+| **D47** | **Checkout: mock hosted page** — Card, Apple Pay, Google Pay, Link. Prefilled test card. "Demo — no charge is taken." | A prop for the demo, not a shipping payment flow | Founder |
+| **D48** | **Subscription persists and shows days left**; at zero the plans screen returns; a demo link can expire it | Persistence in SecureStore was the only way the paid state could be seen across restarts | Founder |
+| **D49** | **No preferences/filters** — curated only | Preserves the mosque-curated model | Founder |
+| **D50** | **Profiles visible; access requires subscription.** Subscriber tick beside the name | Paying buys access, not visibility | Founder |
+| **D51** | **Intro requests pick from six prepared templates** — no typing | Keeps free text out of the app (D1) while keeping warmth | Founder, on recommendation |
+| **D52** | **My Interests**: Sent · Received · Mutual · Shortlist | Gives requests a home and status | Founder |
+| **D53** | **Photos unlock on mutual consent**; three placeholder tiles per profile | Placeholder until real photos exist | Founder |
+| **D54** | **Mosque notified when both parties agree** | Matches the trust model — the mosque is the guarantor | Founder |
+| **D55** | **One onboarding template; Type = Mosque \| Vendor** swaps sub-category and role lists; ZIP auto-fills a small city table | Founder: "super simple, one of the USP" | Founder |
+| **D56** | **Approvals are demo toggles**, not screens. Mosque: "Approved by Muslim Mosque Connect"; vendor: "Approved by Riverside Mosque" | Admin personas/screens parked — the story doesn't need them yet | Founder |
+| **D57** | **Vendor workspace does both**: affiliation requests (5 open / 3 approved; 24h cooldown after decline) **and** events seeking vendors (3 active), the latter only for mosques that approved them | Founder chose both; affiliation is the trust gate, event interest is the work | Founder |
+| **D58** | **Giving is a showcase** — named causes at the bottom of Events; Support shows a "you are being redirected" popover. No money, no fee | Lowest legal surface; consistent with C2 | Founder |
+| **D59** | **Admin pages and personas parked** | Overkill for the demo; revisit before real build | Founder |
+| **D60** | **Demo controls move into Home content**; Sign out added there | Pinned footer collided with the system navigation on Android. Simplest fix won | Founder |
+| **D61** | **Subscriber tick is Marriage-only, subscribed-only** — not on Home, not on locked preview cards | Tick is a paying-member signal; only payers should see it | Founder |
+
+#### Findings
+
+- **Typed routes regenerate on `expo start`, not on `expo export`.** New routes needed
+  an `Href` cast until the next dev start; the cast is harmless afterwards.
+- **A pinned footer under a custom tab bar is fragile on Android.** Rather than fight
+  insets, moving demo controls into the scrollable page content fixed it structurally.
+- **Demo state lives in memory** except what is put in SecureStore (subscription, intro
+  seen). Requests, shortlist, submissions and vendor requests reset on reload.
+- **Accepting on My Interests doesn't update Marriage unless it refreshes on focus** —
+  `useFocusEffect` was needed for photos to unlock on return.
+- **Roles and sub-categories must match the onboarding type** — a shared role list was
+  wrong for vendors (founder caught it).
+- **The tab bar source dive was unnecessary.** Several layers of layout inspection for
+  a bug whose answer was "move the controls into the page".
+
+#### Parked / open
+
+| Item | Notes |
+|---|---|
+| Subscription prices | Still placeholder |
+| Real photography | Placeholder tiles |
+| Real Hijri source | Fixed demo mapping |
+| Admin personas | Parked until closer to real build |
+| Persisting demo state | Only subscription and intro-seen persist |
+
+#### Verification
+
+`tsc --noEmit --noUnusedLocals --noUnusedParameters` clean; `expo export --platform
+android` bundles 1,715 modules. Tested on device by the founder through all five
+phases.
+
+#### Next steps
+
+1. Decide the next slice (Phase 1 backend, or more demo polish).
+2. Eventually the payments discussion still owed before anything real.
+
+---
+
 ### 2026-12-12 — Session 3: the build, and everything it taught us
 
 **Context.** The Phase 0 app was built and iterated on a real device over several days.

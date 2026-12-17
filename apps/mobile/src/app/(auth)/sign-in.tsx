@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, StyleSheet, View } from 'react-native';
-import { router } from 'expo-router';
+import { KeyboardAvoidingView, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { router, type Href } from 'expo-router';
 import { EMAIL_PATTERN, useAuth } from '@/auth/AuthProvider';
 import { colors, space } from '@/design/tokens';
 import { Button, GoldRule, Input, Screen, Text } from '@/components/ui';
@@ -74,9 +74,22 @@ export default function SignIn() {
           />
         </View>
 
-        <Text variant="meta" style={styles.legal}>
-          By continuing you agree to our Terms and Privacy Policy.
-        </Text>
+        <View style={styles.bottom}>
+          <Text variant="meta" style={styles.legal}>
+            By continuing you agree to our Terms and Privacy Policy.
+          </Text>
+          <Pressable
+            onPress={() => router.push('/onboarding' as unknown as Href)}
+            accessibilityRole="button"
+            accessibilityLabel="List your mosque or business"
+            hitSlop={8}
+            style={styles.onboardLink}
+          >
+            <Text variant="meta" color={colors.goldText}>
+              List your mosque or business
+            </Text>
+          </Pressable>
+        </View>
       </KeyboardAvoidingView>
     </Screen>
   );
@@ -91,4 +104,6 @@ const styles = StyleSheet.create({
   form: { gap: space.lg },
   button: { marginTop: space.sm },
   legal: { textAlign: 'center', color: colors.muted },
+  bottom: { gap: space.sm, paddingBottom: space.sm },
+  onboardLink: { alignItems: 'center' },
 });

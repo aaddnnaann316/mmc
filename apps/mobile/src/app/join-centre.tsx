@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { router } from 'expo-router';
+import { router, type Href } from 'expo-router';
 import { useAuth } from '@/auth/AuthProvider';
 import {
   listCentres,
@@ -195,6 +195,16 @@ export default function JoinCentre() {
         >
           <Text variant="meta" color={colors.goldText}>
             My mosque is not listed
+          </Text>
+        </Pressable>
+        <Pressable
+          onPress={() => router.push('/onboarding' as unknown as Href)}
+          accessibilityRole="button"
+          accessibilityLabel="List your mosque or business"
+          style={styles.linkRow}
+        >
+          <Text variant="meta" color={colors.goldText}>
+            List your mosque or business
           </Text>
         </Pressable>
       </View>

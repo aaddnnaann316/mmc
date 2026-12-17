@@ -1,17 +1,30 @@
 import { useCallback, useEffect, useState } from 'react';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import * as SecureStore from 'expo-secure-store';
+import { router, useFocusEffect, type Href } from 'expo-router';
 import { useAuth } from '@/auth/AuthProvider';
-import { expressInterest, listMembers, listSubscriptionPlans } from '@/data';
-import type { Member, SubscriptionPlan } from '@/data/types';
+import { useSubscription } from '@/auth/SubscriptionProvider';
+import {
+  listIntroRequests,
+  listIntroTemplates,
+  listMembers,
+  listShortlistedIds,
+  listSubscriptionPlans,
+  sendIntroRequest,
+  toggleShortlist,
+} from '@/data';
+import type { IntroRequest, Member, SubscriptionPlan } from '@/data/types';
 import { colors, hairline, radius, space } from '@/design/tokens';
 import {
+  Avatar,
   Badge,
   Button,
   Card,
   EmptyState,
   GoldRule,
   Screen,
+  Sheet,
   Skeleton,
   Text,
   useToast,
@@ -30,19 +43,22 @@ const BENEFITS = [
   'Pay once for a fixed period — no auto-renewal',
 ];
 
-type Decision = 'interest' | 'saved' | 'declined';
-
 export default function Marriage() {
   const { viewer } = useAuth();
+  const { active: subscribed, daysLeft, expireNow } = useSubscription();
   const toast = useToast();
 
   const [plans, setPlans] = useState<SubscriptionPlan[]>([]);
   const [members, setMembers] = useState<Member[]>([]);
   const [selected, setSelected] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
-  const [activated, setActivated] = useState(false);
-  const [decisions, setDecisions] = useState<Record<string, Decision>>({});
   const [introSeen, setIntroSeen] = useState<boolean | null>(null);
+
+  const [requests, setRequests] = useState<IntroRequest[]>([]);
+  const [shortlist, setShortlist] = useState<string[]>([]);
+  const [hidden, setHidden] = useState<Record<string, boolean>>({});
+  const [templates, setTemplates] = useState<string[]>([]);
+  const [sheetMember, setSheetMember] = useState<Member | null>(null);
 
   const centreId = viewer?.centreId ?? null;
   const verified = viewer?.tier === 'primary';
@@ -56,12 +72,23 @@ export default function Marriage() {
     ]);
     setPlans(planData);
     setMembers(memberData);
+    setRequests(listIntroRequests());
+    setShortlist(listShortlistedIds());
+    setTemplates(listIntroTemplates());
     setLoading(false);
   }, [centreId]);
 
   useEffect(() => {
     void load();
   }, [load]);
+
+  // Returning from My Interests can change mutual/shortlist state — refresh.
+  useFocusEffect(
+    useCallback(() => {
+      setRequests(listIntroRequests());
+      setShortlist(listShortlistedIds());
+    }, []),
+  );
 
   useEffect(() => {
     let active = true;
@@ -87,30 +114,53 @@ export default function Marriage() {
     }
   };
 
-  const activate = () => {
+  const goToCheckout = () => {
     if (!selected) return;
-    setActivated(true);
-    toast.show('Demo: no payment is taken. Access unlocked.');
+    // Cast: typed routes are generated on `expo start`, not on export.
+    router.push({ pathname: '/checkout', params: { planId: selected } } as unknown as Href);
   };
 
-  const decide = async (member: Member, decision: Decision) => {
-    setDecisions((current) => ({ ...current, [member.id]: decision }));
+  const isInterested = (memberId: string) =>
+    requests.some((item) => item.direction === 'sent' && item.memberId === memberId);
 
-    if (decision === 'interest') {
-      await expressInterest(member.id);
-      toast.show(`Interest sent. ${member.displayName} will be asked to accept.`);
+  const isShortlistedLocal = (memberId: string) => shortlist.includes(memberId);
+
+  const isMutual = (memberId: string) =>
+    requests.some((item) => item.memberId === memberId && item.status === 'mutual');
+
+  const openIntroSheet = (member: Member) => {
+    if (isInterested(member.id) || isMutual(member.id)) {
+      toast.show(`A request to ${member.displayName} has already been sent.`);
       return;
     }
+    setSheetMember(member);
+  };
 
-    if (decision === 'saved') {
-      toast.show(`${member.displayName} saved. You can return to this later.`);
-      return;
-    }
+  const sendIntro = async (template: string) => {
+    const member = sheetMember;
+    if (!member) return;
+    await sendIntroRequest(member.id, template);
+    setRequests(listIntroRequests());
+    setSheetMember(null);
+    toast.show('Sent to the mosque.');
+  };
 
+  const onToggleShortlist = async (member: Member) => {
+    const saved = await toggleShortlist(member.id);
+    setShortlist(listShortlistedIds());
+    toast.show(
+      saved
+        ? `${member.displayName} added to your shortlist.`
+        : `${member.displayName} removed from your shortlist.`,
+    );
+  };
+
+  const onDecline = (member: Member) => {
+    setHidden((current) => ({ ...current, [member.id]: true }));
     toast.show(`${member.displayName} hidden. Your mosque is not told.`);
   };
 
-  const visibleMembers = members.filter((member) => decisions[member.id] !== 'declined');
+  const visibleMembers = members.filter((member) => !hidden[member.id]);
 
   if (loading || introSeen === null) {
     return (
@@ -154,18 +204,21 @@ export default function Marriage() {
 
         <View style={styles.introActions}>
           <Button label="Continue" onPress={() => void dismissIntro()} />
-          <Button
-            label="Skip"
-            variant="ghost"
-            onPress={() => void dismissIntro()}
-          />
+          <Button label="Skip" variant="ghost" onPress={() => void dismissIntro()} />
         </View>
       </Screen>
     );
   }
 
   return (
-    <Screen header={<StickyHeader text="Marriage" />}>
+    <Screen
+      header={
+        <StickyHeader
+          text="Marriage"
+          hint={subscribed ? `${daysLeft} ${daysLeft === 1 ? 'day' : 'days'} left` : undefined}
+        />
+      }
+    >
       <Text variant="body" style={styles.intro}>
         Verified members only, introduced by your mosque. There is no swipe deck and no
         algorithm — a person at the mosque decides who might suit you.
@@ -182,8 +235,21 @@ export default function Marriage() {
             keeps this section to people the community actually knows.
           </Text>
         </Card>
-      ) : activated ? (
+      ) : subscribed ? (
         <>
+          <Pressable
+            onPress={() => router.push('/interests' as unknown as Href)}
+            accessibilityRole="button"
+            accessibilityLabel="My interests and shortlist"
+            style={styles.interestsLink}
+          >
+            <Ionicons name="list-outline" size={14} color={colors.goldText} />
+            <Text variant="chip" color={colors.goldText}>
+              My interests & shortlist
+            </Text>
+            <Ionicons name="chevron-forward" size={12} color={colors.goldText} />
+          </Pressable>
+
           <SectionHead title="Recommended by your mosque" />
           {visibleMembers.length === 0 ? (
             <EmptyState
@@ -195,33 +261,36 @@ export default function Marriage() {
               <MemberRow
                 key={member.id}
                 member={member}
+                photosUnlocked={isMutual(member.id)}
+                showSubscriberTick
                 actions={
                   <>
                     <ActionBubble
-                      icon={decisions[member.id] === 'interest' ? 'heart' : 'heart-outline'}
+                      icon={isInterested(member.id) || isMutual(member.id) ? 'heart' : 'heart-outline'}
                       label={
-                        decisions[member.id] === 'interest'
-                          ? `Interested in ${member.displayName}`
-                          : `Express interest in ${member.displayName}`
+                        isMutual(member.id)
+                          ? `You and ${member.displayName} are mutual`
+                          : isInterested(member.id)
+                            ? `Request sent to ${member.displayName}`
+                            : `Request an introduction to ${member.displayName}`
                       }
-                      active={decisions[member.id] === 'interest'}
-                      onPress={() => void decide(member, 'interest')}
+                      active={isInterested(member.id) || isMutual(member.id)}
+                      onPress={() => openIntroSheet(member)}
                     />
                     <ActionBubble
-                      icon={decisions[member.id] === 'saved' ? 'bookmark' : 'bookmark-outline'}
+                      icon={isShortlistedLocal(member.id) ? 'bookmark' : 'bookmark-outline'}
                       label={
-                        decisions[member.id] === 'saved'
-                          ? `${member.displayName} saved`
-                          : `Save ${member.displayName} for later`
+                        isShortlistedLocal(member.id)
+                          ? `${member.displayName} is in your shortlist`
+                          : `Save ${member.displayName} to your shortlist`
                       }
-                      active={decisions[member.id] === 'saved'}
-                      onPress={() => void decide(member, 'saved')}
+                      active={isShortlistedLocal(member.id)}
+                      onPress={() => void onToggleShortlist(member)}
                     />
                     <ActionBubble
                       icon="close"
                       label={`Not interested in ${member.displayName}`}
-                      active={decisions[member.id] === 'declined'}
-                      onPress={() => void decide(member, 'declined')}
+                      onPress={() => onDecline(member)}
                     />
                   </>
                 }
@@ -232,9 +301,46 @@ export default function Marriage() {
             A note from the mosque, not from us. Photos stay hidden until both of you
             agree.
           </Text>
+
+          <Pressable
+            onPress={() => void expireNow()}
+            accessibilityRole="button"
+            accessibilityLabel="Demo: expire this subscription"
+            hitSlop={8}
+            style={styles.demoExpire}
+          >
+            <Text variant="meta" color={colors.muted} style={styles.demoExpireText}>
+              Demo only · expire subscription
+            </Text>
+          </Pressable>
         </>
       ) : (
         <>
+          <SectionHead title="Recommended by your mosque" />
+          {members.slice(0, 3).map((member) => (
+            <Pressable
+              key={member.id}
+              onPress={() => toast.show('Subscribe below to open profiles.')}
+              accessibilityRole="button"
+              accessibilityLabel={`${member.displayName}, subscribed members see this profile`}
+              style={({ pressed }) => [styles.previewCard, pressed && styles.previewPressed]}
+            >
+              <Avatar initials={member.initials} />
+              <View style={styles.previewMain}>
+                <Text variant="title" style={styles.previewName} numberOfLines={1}>
+                  {member.displayName}
+                </Text>
+                <Text variant="meta">
+                  {member.age} · {member.mutualConnections} mutual
+                </Text>
+              </View>
+              <Badge label="Subscribe" tone="gold" />
+            </Pressable>
+          ))}
+          <Text variant="meta" style={styles.previewHint}>
+            Profiles are visible — a subscription opens them.
+          </Text>
+
           <SectionHead title="What this includes" />
           <Card style={styles.includes}>
             {BENEFITS.slice(0, 3).map((benefit, index) => (
@@ -287,16 +393,37 @@ export default function Marriage() {
 
           <Button
             label="Continue"
-            onPress={activate}
+            onPress={goToCheckout}
             disabled={!selected}
             style={styles.continue}
           />
           <Text variant="meta" style={styles.paymentNote}>
-            Payment would be handled by the App Store. This is a prototype — nothing is
-            charged. Pay once, no auto-renewal.
+            Pay once, no auto-renewal. This is a prototype — nothing is charged.
           </Text>
         </>
       )}
+
+      <Sheet
+        visible={!!sheetMember}
+        onClose={() => setSheetMember(null)}
+        title="Request an introduction"
+        subtitle={sheetMember ? `Choose a message for ${sheetMember.displayName}` : undefined}
+      >
+        {templates.map((template) => (
+          <Pressable
+            key={template}
+            onPress={() => void sendIntro(template)}
+            accessibilityRole="button"
+            accessibilityLabel={template}
+            style={({ pressed }) => [styles.template, pressed && styles.templatePressed]}
+          >
+            <Text variant="body" color={colors.ink} style={styles.templateText}>
+              {template}
+            </Text>
+            <Ionicons name="chevron-forward" size={13} color={colors.goldText} />
+          </Pressable>
+        ))}
+      </Sheet>
     </Screen>
   );
 }
@@ -327,6 +454,13 @@ const styles = StyleSheet.create({
   lockedCard: { marginTop: space.xl, gap: space.sm },
   lockedTitle: { fontSize: 15 },
 
+  interestsLink: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginTop: space.xl,
+  },
+
   includes: { paddingVertical: space.sm },
   includeRow: { paddingVertical: space.md },
   includeRowDivider: {
@@ -334,6 +468,23 @@ const styles = StyleSheet.create({
     borderBottomColor: colors.border,
   },
   includeText: { fontSize: 12.5 },
+
+  previewCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.md,
+    backgroundColor: colors.card,
+    borderWidth: hairline,
+    borderColor: colors.border,
+    borderRadius: radius.lg,
+    paddingHorizontal: space.lg,
+    paddingVertical: space.md,
+    marginBottom: space.sm + 2,
+  },
+  previewPressed: { opacity: 0.8 },
+  previewMain: { flex: 1 },
+  previewName: { fontSize: 14.5 },
+  previewHint: { marginTop: space.xs, marginBottom: space.sm },
 
   plan: {
     borderWidth: hairline,
@@ -351,4 +502,23 @@ const styles = StyleSheet.create({
   paymentNote: { marginTop: space.md, textAlign: 'center' },
 
   footnote: { marginTop: space.lg, textAlign: 'center', fontStyle: 'italic' },
+  demoExpire: { marginTop: space.lg, alignItems: 'center', paddingVertical: space.sm },
+  demoExpireText: { textDecorationLine: 'underline' },
+
+  template: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: space.md,
+    borderWidth: hairline,
+    borderColor: colors.border,
+    backgroundColor: colors.card,
+    borderRadius: radius.md,
+    paddingHorizontal: space.lg,
+    paddingVertical: space.md,
+    marginBottom: space.sm + 2,
+    minHeight: 52,
+  },
+  templatePressed: { opacity: 0.7 },
+  templateText: { flex: 1 },
 });

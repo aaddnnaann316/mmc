@@ -7,22 +7,33 @@
 
 import {
   centres,
+  contactRoles,
   events,
   eventTemplates,
+  givingCauses,
+  introTemplates,
   members,
+  onboardingSubcategories,
   schedule,
   subscriptionPlans,
   vendors,
+  zipCities,
 } from './fixtures';
 import type {
   Centre,
   EventItem,
+  GivingCause,
+  IntroRequest,
   Member,
+  OnboardingSubmission,
+  OnboardingType,
   ScheduleEntry,
   SearchResults,
   SubscriptionPlan,
   UnlistedCentreRequest,
   Vendor,
+  VendorEventInterest,
+  VendorMosqueRequest,
 } from './types';
 
 const latency = (ms = 220) => new Promise<void>((resolve) => setTimeout(resolve, ms));
@@ -34,6 +45,36 @@ const state = {
   expressedInterest: new Set<string>(),
   rsvps: new Set<string>(),
   notificationLog: [] as { eventId: string; template: string }[],
+  introRequests: [
+    {
+      id: 'ir-seed-1',
+      direction: 'received',
+      memberId: 'm-bilal',
+      template: introTemplates[0],
+      status: 'awaiting',
+      createdAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString(),
+    },
+    {
+      id: 'ir-seed-2',
+      direction: 'received',
+      memberId: 'm-yusuf',
+      template: introTemplates[3],
+      status: 'awaiting',
+      createdAt: new Date(Date.now() - 5 * 60 * 60 * 1000).toISOString(),
+    },
+    {
+      id: 'ir-seed-3',
+      direction: 'sent',
+      memberId: 'm-zainab',
+      template: introTemplates[2],
+      status: 'awaiting',
+      createdAt: new Date(Date.now() - 30 * 60 * 60 * 1000).toISOString(),
+    },
+  ] as IntroRequest[],
+  shortlist: new Set<string>(),
+  onboardingSubmissions: [] as OnboardingSubmission[],
+  vendorMosqueRequests: [] as VendorMosqueRequest[],
+  eventInterests: [] as VendorEventInterest[],
 };
 
 // ---------------------------------------------------------------- centres
@@ -216,4 +257,196 @@ export async function searchAll(query: string): Promise<SearchResults> {
         vendor.category.toLowerCase().includes(needle),
     ),
   };
+}
+
+// ---------------------------------------------------------------- v2: introductions
+
+export function listIntroTemplates(): string[] {
+  return introTemplates;
+}
+
+export function getMemberById(id: string): Member | undefined {
+  return members.find((member) => member.id === id);
+}
+
+export function listIntroRequests(): IntroRequest[] {
+  return [...state.introRequests];
+}
+
+export async function sendIntroRequest(
+  memberId: string,
+  template: string,
+): Promise<IntroRequest> {
+  await latency(380);
+  const request: IntroRequest = {
+    id: `ir-${Date.now()}`,
+    direction: 'sent',
+    memberId,
+    template,
+    status: 'awaiting',
+    createdAt: new Date().toISOString(),
+  };
+  state.introRequests.push(request);
+  return request;
+}
+
+export async function respondToIntro(
+  id: string,
+  accept: boolean,
+): Promise<IntroRequest | undefined> {
+  await latency(360);
+  const request = state.introRequests.find((item) => item.id === id);
+  if (!request) return undefined;
+  request.status = accept ? 'mutual' : 'declined';
+  return request;
+}
+
+/** Photos unlock when both parties have agreed. */
+export function isMutualWith(memberId: string): boolean {
+  return state.introRequests.some(
+    (item) => item.memberId === memberId && item.status === 'mutual',
+  );
+}
+
+// ---------------------------------------------------------------- v2: shortlist
+
+export async function toggleShortlist(memberId: string): Promise<boolean> {
+  await latency(180);
+  if (state.shortlist.has(memberId)) {
+    state.shortlist.delete(memberId);
+    return false;
+  }
+  state.shortlist.add(memberId);
+  return true;
+}
+
+export function isShortlisted(memberId: string): boolean {
+  return state.shortlist.has(memberId);
+}
+
+export function listShortlistedIds(): string[] {
+  return [...state.shortlist];
+}
+
+// ---------------------------------------------------------------- v2: giving
+
+export async function listGivingCauses(): Promise<GivingCause[]> {
+  await latency(180);
+  return givingCauses;
+}
+
+// ---------------------------------------------------------------- v2: onboarding
+
+export function getOnboardingOptions() {
+  return {
+    subcategories: onboardingSubcategories,
+    roles: contactRoles,
+    zipCities,
+  };
+}
+
+export type OnboardingInput = {
+  type: OnboardingType;
+  name: string;
+  subcategory: string;
+  zip: string;
+  city: string;
+  contactName: string;
+  role: string;
+  email: string;
+  website?: string;
+};
+
+export async function submitOnboarding(
+  input: OnboardingInput,
+): Promise<OnboardingSubmission> {
+  await latency(520);
+  const submission: OnboardingSubmission = {
+    ...input,
+    id: `sub-${Date.now()}`,
+    status: 'pending',
+    createdAt: new Date().toISOString(),
+  };
+  state.onboardingSubmissions.push(submission);
+  return submission;
+}
+
+export function getSubmission(id: string): OnboardingSubmission | undefined {
+  return state.onboardingSubmissions.find((item) => item.id === id);
+}
+
+export async function approveSubmission(
+  id: string,
+): Promise<OnboardingSubmission | undefined> {
+  await latency(320);
+  const submission = state.onboardingSubmissions.find((item) => item.id === id);
+  if (!submission) return undefined;
+  submission.status = 'approved';
+  submission.approvedBy =
+    submission.type === 'mosque' ? 'Muslim Mosque Connect' : 'Riverside Mosque';
+  return submission;
+}
+
+// ---------------------------------------------------------------- v2: vendor workspace
+
+export const VENDOR_LIMITS = {
+  maxOpenRequests: 5,
+  maxApprovedMosques: 3,
+  maxActiveEventInterests: 3,
+  declineCooldownMs: 24 * 60 * 60 * 1000,
+};
+
+export async function requestMosque(centreId: string): Promise<VendorMosqueRequest> {
+  await latency(380);
+  const existing = state.vendorMosqueRequests.find((item) => item.centreId === centreId);
+  if (existing) {
+    existing.status = 'pending';
+    existing.requestedAt = new Date().toISOString();
+    delete existing.declinedAt;
+    return existing;
+  }
+  const request: VendorMosqueRequest = {
+    centreId,
+    status: 'pending',
+    requestedAt: new Date().toISOString(),
+  };
+  state.vendorMosqueRequests.push(request);
+  return request;
+}
+
+export function listVendorMosqueRequests(): VendorMosqueRequest[] {
+  return [...state.vendorMosqueRequests];
+}
+
+export async function approveVendorMosque(centreId: string): Promise<void> {
+  await latency(280);
+  const request = state.vendorMosqueRequests.find((item) => item.centreId === centreId);
+  if (request) request.status = 'approved';
+}
+
+export async function declineVendorMosque(centreId: string): Promise<void> {
+  await latency(280);
+  const request = state.vendorMosqueRequests.find((item) => item.centreId === centreId);
+  if (request) {
+    request.status = 'declined';
+    request.declinedAt = new Date().toISOString();
+  }
+}
+
+export async function expressEventInterest(eventId: string): Promise<void> {
+  await latency(320);
+  if (!state.eventInterests.some((item) => item.eventId === eventId)) {
+    state.eventInterests.push({ eventId, status: 'interested' });
+  }
+}
+
+export function listVendorEventInterests(): VendorEventInterest[] {
+  return [...state.eventInterests];
+}
+
+/** Events flagged seeking vendors, restricted to mosques that approved the vendor. */
+export function listSeekingVendorEvents(approvedCentreIds: string[]): EventItem[] {
+  return events.filter(
+    (event) => event.seekingVendors && approvedCentreIds.includes(event.centreId),
+  );
 }
